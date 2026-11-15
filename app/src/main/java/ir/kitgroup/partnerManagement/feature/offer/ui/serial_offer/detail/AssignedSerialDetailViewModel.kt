@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.AssignedSerialWithDetail
 import ir.kitgroup.partnerManagement.core.repository.AssignedSerialsRepository
+import ir.kitgroup.partnerManagement.core.ui.model.StatusChangeUiState
 import ir.kitgroup.partnerManagement.core.ui.util.AppErrorMapper
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UiText
@@ -32,7 +33,6 @@ class AssignedSerialDetailViewModel @Inject constructor(
 
     val serialId: String = checkNotNull(savedStateHandle["serialId"])
 
-    // مشاهده لحظه‌ای جزئیات سریال از دیتابیس لوکال
     val serialDetail: StateFlow<AssignedSerialWithDetail?> =
         assignedSerialsRepository.observeById(serialId)
             .stateIn(
@@ -41,26 +41,28 @@ class AssignedSerialDetailViewModel @Inject constructor(
                 initialValue = null
             )
 
-
     private val _uiState = MutableStateFlow(AddEditOfferPlanUiState())
     val uiState = _uiState.asStateFlow()
+
+    private val _uiStateChange = MutableStateFlow(StatusChangeUiState())
+    val uiStateChange: StateFlow<StatusChangeUiState> = _uiStateChange.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val uiEvent = _uiEvent.asSharedFlow()
 
     fun changeStatusSerialOffer(
-        onSuccessCallback: () -> Unit,
-        newStatusId: String
+        newStatusId: Int,
+        onErrorCallback: (() -> Unit)? = null,
+        onSuccessCallback: () -> Unit
     ) {
-        if (_uiState.value.isLoading) return
+        if (_uiStateChange.value.isChangeStatus) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiStateChange.update { it.copy(isChangeStatus = true) }
             try {
-                val result = assignedSerialsRepository.changeStatusSerialOfferC(
-                    serialId,
-                    newStatusId
-                )
+                val result =
+                    assignedSerialsRepository.changeStatusSerialOffer(serialId, newStatusId)
+
                 result.fold(
                     onSuccess = { serverMessage ->
                         val uiMessage = if (!serverMessage.isNullOrBlank()) {
@@ -68,28 +70,23 @@ class AssignedSerialDetailViewModel @Inject constructor(
                         } else {
                             UiText.StringResource(R.string.msg_change_status_success)
                         }
+
                         _uiEvent.emit(UiEvent.ShowMessage(uiMessage))
-                        delay(600)
+                        delay(500)
                         onSuccessCallback()
                     },
                     onFailure = { error ->
-                        _uiEvent.emit(
-                            UiEvent.ShowError(
-                                AppErrorMapper.map(error)
-                            )
-                        )
+                        onErrorCallback?.invoke()
+                        _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(error)))
                     }
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiEvent.emit(
-                    UiEvent.ShowError(
-                        AppErrorMapper.map(e)
-                    )
-                )
+                onErrorCallback?.invoke()
+                _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(e)))
             } finally {
-                _uiState.update { it.copy(isLoading = false) }
+                _uiStateChange.update { it.copy(isChangeStatus = false) }
             }
         }
     }

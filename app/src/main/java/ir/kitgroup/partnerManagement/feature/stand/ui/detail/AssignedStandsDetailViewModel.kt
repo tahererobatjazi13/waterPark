@@ -7,16 +7,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.AssignedStandWithDetail
-import ir.kitgroup.partnerManagement.core.database.model.MeetingWithDetail
 import ir.kitgroup.partnerManagement.core.repository.AssignedStandsRepository
+import ir.kitgroup.partnerManagement.core.ui.model.StatusChangeUiState
 import ir.kitgroup.partnerManagement.core.ui.util.AppErrorMapper
-import ir.kitgroup.partnerManagement.core.ui.util.DataState
-import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UiText
 import ir.kitgroup.partnerManagement.core.ui.util.isNetworkError
-import ir.kitgroup.partnerManagement.feature.organization.model.ChangeStatusOrganizationRequest
-import ir.kitgroup.partnerManagement.feature.organization.ui.detail.OrganizationDetailUiState
 import ir.kitgroup.partnerManagement.feature.stand.model.ChangeAssignStandStatusRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,8 +46,8 @@ class AssignedStandsDetailViewModel @Inject constructor(
         )
 
 
-    private val _uiStateChange = MutableStateFlow(AssignedStandDetailUiState())
-    val uiStateChange: StateFlow<AssignedStandDetailUiState> = _uiStateChange.asStateFlow()
+    private val _uiStateChange = MutableStateFlow(StatusChangeUiState())
+    val uiStateChange: StateFlow<StatusChangeUiState> = _uiStateChange.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val uiEvent = _uiEvent.asSharedFlow()

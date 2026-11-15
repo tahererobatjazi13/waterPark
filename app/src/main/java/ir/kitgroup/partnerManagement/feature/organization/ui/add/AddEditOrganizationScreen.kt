@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.entity.CityEntity
@@ -32,7 +30,6 @@ import ir.kitgroup.partnerManagement.core.database.entity.RegionEntity
 import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
 import ir.kitgroup.partnerManagement.core.ui.components.CustomDescriptionField
 import ir.kitgroup.partnerManagement.core.ui.components.CustomEditTextField
-import ir.kitgroup.partnerManagement.core.ui.components.CustomOutlinedButton
 import ir.kitgroup.partnerManagement.core.ui.components.DropdownSelectorField
 import ir.kitgroup.partnerManagement.core.ui.components.GradeSelector
 import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
@@ -56,13 +53,17 @@ import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.input.ImeAction
 import androidx.core.content.ContextCompat
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import ir.kitgroup.partnerManagement.core.ui.components.ImageAddEditSection
+import ir.kitgroup.partnerManagement.core.ui.components.ImageDetailInputDialog
+import ir.kitgroup.partnerManagement.core.ui.model.OrganizationImageItem
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentContext
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.isDocumentUri
+import ir.kitgroup.partnerManagement.core.ui.util.isInternetAvailable
 
 
 @Composable
@@ -217,7 +218,21 @@ fun AddEditOrganizationScreen(
                 imagePickerLauncher.launch(mimeTypes)
             },
 
-            onRemoveImageClick = viewModel::onRemoveImage,
+            onRemoveImageClick = { index, item ->
+                if (item.uploadedFileId.isNullOrBlank()) {
+                    // فقط لوکال انتخاب شده
+                    viewModel.removeLocalAttachment(index)
+                } else {
+                    //  روی سرور ثبت است
+                    viewModel.deleteAttachment(
+                        attachmentId = item.uploadedFileId,
+                        isHeader = false,
+                        isOnline = isInternetAvailable(context),
+                        onSuccessCallback = { /* شاید نیاز به نمایش اسنک‌بار موفقیت باشد */ },
+                    )
+                }
+            },
+
             onVisitorSelected = viewModel::onVisitorSelected,
         )
     }
@@ -255,7 +270,7 @@ fun AddOrganizationContent(
     onRegionSelected: (String) -> Unit,
     onSelectLocationClick: () -> Unit,
     onAddImageClick: () -> Unit,
-    onRemoveImageClick: (Int) -> Unit,
+    onRemoveImageClick: (Int, OrganizationImageItem) -> Unit,
 ) {
     val scrollState = rememberScrollState()
 
@@ -302,6 +317,7 @@ fun AddOrganizationContent(
         // تحلیل و جزئیات تجاری
         OrganizationAnalysisSection(
             uiState = uiState,
+            isSupervisor = isSupervisor,
             onGradeChange = onOrganizationGradeChange,
             onTicketSaleCountChange = onTicketSaleCountChange,
             onCustomerCapacityChange = onCustomerCapacityChange
@@ -324,6 +340,7 @@ fun AddOrganizationContent(
             images = uiState.images,
             baseUrl = baseUrl,
             isEditMode = isEditMode,
+            deletingFileId = uiState.isDeletingAttachmentId,
             onAddImage = onAddImageClick,
             onRemoveImage = onRemoveImageClick
         )
@@ -431,41 +448,42 @@ fun OrganizationBasicInfoSection(
                 isRequired = false
             )
         }
-        if (!uiState.isEditMode) {
 
-            TwoColumnRow(
-                start = {
-                    CustomEditTextField(
-                        value = uiState.ownerName,
-                        onValueChange = onOwnerNameChange,
-                        label = stringResource(R.string.label_owner_name),
-                        placeholder = stringResource(R.string.hint_enter_owner_name),
-                        isRequired = true,
-                        leadingIcon = null
-                    )
-                },
-                end = {
-                    CustomEditTextField(
-                        value = uiState.mobile,
-                        onValueChange = onMobileChange,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number
-                        ),
-                        label = stringResource(R.string.label_mobile_owner),
-                        placeholder = stringResource(R.string.hint_enter_mobile),
-                        isRequired = true,
-                        errorMessage = uiState.mobileError,
-                        leadingIcon = null
-                    )
-                }
-            )
-        }
+        TwoColumnRow(
+            start = {
+                CustomEditTextField(
+                    value = uiState.ownerName,
+                    onValueChange = onOwnerNameChange,
+                    label = stringResource(R.string.label_owner_name),
+                    placeholder = stringResource(R.string.hint_enter_owner_name),
+                    isRequired = true,
+                    leadingIcon = null
+                )
+            },
+            end = {
+                CustomEditTextField(
+                    value = uiState.mobile,
+                    onValueChange = onMobileChange,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    label = stringResource(R.string.label_mobile_owner),
+                    placeholder = stringResource(R.string.hint_enter_mobile),
+                    isRequired = true,
+                    errorMessage = uiState.mobileError,
+                    leadingIcon = null
+                )
+            }
+        )
 
         TwoColumnRow(
             start = {
                 CustomEditTextField(
                     value = uiState.nationalId,
                     onValueChange = onNationalIdChange,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
                     label = stringResource(R.string.label_national_id),
                     placeholder = stringResource(R.string.hint_enter_national_id),
                     isRequired = false,
@@ -476,6 +494,10 @@ fun OrganizationBasicInfoSection(
                 CustomEditTextField(
                     value = uiState.englishName,
                     onValueChange = onEnglishNameChange,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Ascii,
+
+                        ),
                     label = stringResource(R.string.label_english_name),
                     placeholder = stringResource(R.string.hint_enter_english_name),
                     isRequired = false,
@@ -493,7 +515,10 @@ fun OrganizationBasicInfoSection(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
                 ),
-                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
+                border = BorderStroke(
+                    0.8.dp,
+                    MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                )
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
@@ -646,6 +671,7 @@ private fun OrganizationLocationSection(
 @Composable
 fun OrganizationAnalysisSection(
     uiState: AddEditOrganizationUiState,
+    isSupervisor: Boolean,
     onGradeChange: (Int) -> Unit,
     onTicketSaleCountChange: (String) -> Unit,
     onCustomerCapacityChange: (String) -> Unit,
@@ -656,39 +682,48 @@ fun OrganizationAnalysisSection(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         SectionTitle(
-            title = stringResource(R.string.label_analytical_information),
+            title = stringResource(R.string.label_additional_information),
             titleColor = MaterialTheme.colorScheme.primary
         )
 
-        GradeSelector(
+    /*    GradeSelector(
             grade = uiState.organizationGrade,
             onGradeChange = onGradeChange
-        )
+        )*/
 
-        TwoColumnRow(
-            start = {
-                CustomEditTextField(
-                    value = uiState.ticketSaleCountHistory,
-                    onValueChange = onTicketSaleCountChange,
-                    label = stringResource(R.string.label_ticket_sale_count_history),
-                    placeholder = "",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isRequired = false,
-                    leadingIcon = null
-                )
-            },
-            end = {
-                CustomEditTextField(
-                    value = uiState.customerCapacity,
-                    onValueChange = onCustomerCapacityChange,
-                    label = stringResource(R.string.label_customer_capacity),
-                    placeholder = "",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isRequired = false,
-                    leadingIcon = null
-                )
-            }
-        )
+        val customerCapacityField = @Composable {
+            CustomEditTextField(
+                value = uiState.customerCapacity,
+                onValueChange = onCustomerCapacityChange,
+                label = stringResource(R.string.label_customer_capacity),
+                placeholder = "",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isRequired = false,
+                leadingIcon = null,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (isSupervisor) {
+            TwoColumnRow(
+                start = {
+                    CustomEditTextField(
+                        value = uiState.ticketSaleCountHistory,
+                        onValueChange = onTicketSaleCountChange,
+                        label = stringResource(R.string.label_ticket_sale_count_history),
+                        placeholder = "",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isRequired = false,
+                        leadingIcon = null
+                    )
+                },
+                end = {
+                    customerCapacityField()
+                }
+            )
+        } else {
+            customerCapacityField()
+        }
     }
 }
 
@@ -708,11 +743,12 @@ private fun OrganizationStatusSection(
     )
     val statusTitles = statusEntries.map { stringResource(it.titleRes) }
 
-    SectionTitle(
+ /*   SectionTitle(
         title = stringResource(R.string.label_statuses),
         titleColor = MaterialTheme.colorScheme.primary
-    )
-    if (!uiState.isEditMode) {
+    )*/
+
+   /* if (!uiState.isEditMode) {
         DropdownSelectorField(
             value = stringResource(uiState.organizationStatus.titleRes),
             label = stringResource(R.string.label_status),
@@ -726,7 +762,7 @@ private fun OrganizationStatusSection(
                 }
             }
         )
-    }
+    }*/
     YesNoSwitchRow(
         title = stringResource(R.string.label_foreign_guest_reception),
         checked = uiState.statusExternalCustomer,
@@ -763,7 +799,8 @@ private fun MapCard(
 ) {
     val appColors = LocalPartnerManagementColors.current
 
-    val hasLocation = latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0
+    val hasLocation =
+        latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0
 
     Column(
         modifier = Modifier

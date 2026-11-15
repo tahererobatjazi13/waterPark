@@ -47,7 +47,7 @@
     <string name="label_organization_receiving_name">نام سازمان تحویل گیرنده</string>
     <string name="label_organization_type">نوع سازمان</string>
     <string name="label_organization_level">سطح سازمان</string>
-    <string name="label_owner_name">نام مدیر یا شخص</string>
+    <string name="label_owner_name">نام مدیر یا مالک</string>
     <string name="label_english_name">نام انگلیسی</string>
     <string name="label_name_recipient">نام پذیرش کننده</string>
     <string name="label_national_id">شناسه ملی</string>
@@ -77,10 +77,17 @@
     <string name="label_total_assigned_stands">استندهای تخصیص‌یافته</string>
 
     <string name="label_type_assigned_stands">انواع استندهای تعریف‌شده</string>
-    <string name="label_total_assigned_serials">سریال‌های تخصیص‌یافته</string>
+    <string name="label_total_assigned_serials">سریال‌های اختصاص ‌یافته</string>
     <string name="label_total_warnings_registered">تذکرهای ثبت‌شده</string>
     <string name="label_received_visits">بازدیدهای دریافتی</string>
     <string name="label_total_meetings">کل بازدیدها</string>
+    <string name="label_total_active_organization">سازمان‌های فعال</string>
+    <string name="label_total_inactive_organization">سازمان‌های غیرفعال</string>
+    <string name="label_total_warning_organization">سازمان‌های دارای تذکر</string>
+    <string name="label_total_orange_organization">سازمان‌ها با ارجاع فوری</string>
+    <string name="label_total_using_serials">سریال‌های مصرف  شده</string>
+    <string name="label_total_canceled_serials">سریال‌های ابطال شده</string>
+
     <string name="label_phone_calls">تماس‌های تلفنی</string>
     <string name="label_delivered_referrals">معرفی‌نامه‌های تحویلی</string>
     <string name="label_in_person_visits">بازدیدهای حضوری</string>
@@ -90,6 +97,7 @@
     <string name="label_add_new_organization">افزودن سازمان جدید</string>
     <string name="label_schedule_title">برنامه بازدید امروز</string>
     <string name="label_confirm">تایید</string>
+    <string name="label_confirm_delete">تایید و حذف</string>
     <string name="label_save">ذخیره</string>
     <string name="label_save_organization">ثبت سازمان</string>
     <string name="label_cancel">لغو</string>
@@ -101,6 +109,7 @@
     <string name="label_edit_visit">ویرایش بازدید</string>
     <string name="label_edit_stand">ویرایش استند</string>
     <string name="label_visit">بازدید</string>
+    <string name="label_alarm_delete_information">هشدار حذف اطلاعات</string>
     <string name="label_organization_grade">گرید سازمان</string>
     <string name="label_phone">تلفن</string>
     <string name="label_organization_land_line">تلفن ثابت سازمان</string>
@@ -112,6 +121,7 @@
     <string name="label_organization_statistical_information">اطلاعات آماری سازمان</string>
     <string name="label_contact_information">اطلاعات تماس</string>
     <string name="label_analytical_information">اطلاعات تحلیلی</string>
+    <string name="label_additional_information">اطلاعات تکمیلی</string>
     <string name="label_statuses">وضعیت‌ها</string>
     <string name="label_foreign_guest_reception">پذیرش مشتری خارجی</string>
     <string name="label_desire_receive_advertising_stands">تمایل به دریافت استند تبلیغاتی</string>
@@ -131,8 +141,10 @@
     <string name="label_image_gallery">گالری تصویر</string>
     <string name="label_deactivation">غیرفعال‌سازی</string>
 
+    <string name="label_determination_status_serial">تغییر وضعیت سریال</string>
+    <string name="label_determination_status_stand">تغییر وضعیت استند</string>
+    <string name="label_determination_status_meeting">تغییر وضعیت بازدید</string>
     <string name="label_change_status">تغییر وضعیت</string>
-    <string name="label_determination_status">تغییر وضعیت</string>
     <string name="label_determination_organization_status">تعیین وضعیت سازمان</string>
     <string name="label_edit_organization">ویرایش سازمان</string>
     <string name="label_quick_access">دسترسی سریع</string>
@@ -180,6 +192,7 @@
     <string name="label_advertising">آیتم‌های تبلیغاتی</string>
     <string name="label_assigning_visitor_organization">انتساب بازاریاب به سازمان</string>
     <string name="label_new_allocation">تخصیص جدید</string>
+    <string name="label_assign_stand">تخصیص استند</string>
     <string name="label_new_assigning">انتساب جدید</string>
     <string name="label_allocation_record">ثبت تخصیص</string>
     <string name="label_allocation_edit">ویرایش تخصیص</string>
@@ -198,9 +211,11 @@
     <string name="label_contract_item">قرارداد</string>
     <string name="label_edit_contract">ویرایش قرارداد</string>
     <string name="label_create_contract">ثبت قرارداد</string>
+    <string name="label_active_contract">قرارداد فعال</string>
+    <string name="label_active_visitor">ویزیتور فعال</string>
 
     <string name="label_create_organization">ثبت سازمان</string>
-
+    <string name="label_report_registered_observation">ثبت‌شده در گزارش بازدید (مشاهده)</string>
     <string name="label_report_cooperation_agreement"> گزارش لیست قرارداد همکاری ها</string>
     <string name="label_visitor_list">لیست بازاریاب ها</string>
     <string name="label_report_view_visitor">مشاهده گزارشات عملکرد همه بازاریاب ها و یک بازاریاب</string>
@@ -228,6 +243,7 @@
     <string name="label_select_location">انتخاب موقعیت</string>
     <string name="label_visitors_performance_analysis">تحلیل عملکرد بازاریاب ها</string>
     <string name="label_select_date_range">انتخاب بازه زمانی</string>
+    <string name="label_report_date_range">گزارش بازه زمانی</string>
     <string name="label_total_contracts_count">جمع کل قراردادها</string>
     <string name="label_total_active_contracts_count">قراردادهای فعال</string>
     <string name="label_total_inactive_contracts_count">قراردادهای غیر فعال</string>
@@ -236,6 +252,7 @@
     <string name="label_related_persons_list">لیست اشخاص مرتبط با سازمان</string>
     <string name="label_related_persons">اشخاص مرتبط با سازمان</string>
     <string name="label_add_related_person">افزودن شخص مرتبط</string>
+    <string name="label_edit_related_person">ویرایش شخص مرتبط</string>
     <string name="label_organization_person">شخص مرتبط با سازمان</string>
     <string name="label_add_person">افزودن شخص</string>
     <string name="label_delete">حذف</string>
@@ -262,7 +279,7 @@
     <string name="label_offer_detail_list">لیست جزئیات طرح آفر</string>
     <string name="label_offer_product_service">کالا و خدمات طرح آفر</string>
     <string name="label_plan_header">هدر طرح</string>
-
+    <string name="hint_search_organization">جستجوی نام سازمان، کد، تلفن یا آدرس...</string>
     <string name="label_related_product_service">کالا/خدمت مربوطه</string>
     <string name="label_age_category">رده سنی</string>
     <string name="label_row_number">ردیف</string>
@@ -291,7 +308,9 @@
     <string name="format_stands_count">%d عدد</string>
     <string name="role_organization_employee">کارمند ساده</string>
     <string name="role_manager">مدیر</string>
-
+    <string name="label_system_code">کد سیستمی: %1$s</string>
+    <string name="label_system_organization_code">کد سیستمی سازمان</string>
+    <string name="label_organization_code">کد سازمان</string>
     <string name="label_organization_name_required">نام سازمان الزامی است</string>
     <string name="label_organization_type_required">نوع سازمان الزامی است</string>
     <string name="label_city_name_required">نام شهر الزامی است</string>
@@ -304,6 +323,7 @@
     <string name="label_visit_status_planned">برنامه‌ریزی‌شده</string>
     <string name="label_visit_status_canceled">لغوشده</string>
 
+    <string name="label_operation_for_this_visit">عملیات برای این بازدید</string>
 
     <string name="label_has_warnings">دارای تذکر</string>
     <string name="label_offer_main_information">اطلاعات اصلی</string>
@@ -318,6 +338,11 @@
     <string name="organization_type_private_company">شرکت خصوصی</string>
     <string name="organization_type_kiosk">کیوسک</string>
     <string name="organization_type_organization_institution">سازمان / نهاد</string>
+    <string name="organization_type_guest_house_inn">خانه مسافر / مهمان‌پذیر / زائر سرا</string>
+    <string name="organization_type_suite_apartment_hotel">سوئیت / هتل آپارتمان</string>
+    <string name="organization_type_residential_complex_guest_house">مجتمع اقامتی / مهمانسرا</string>
+    <string name="organization_type_educational_cultural_recreational_welfare">مجموعه آموزشی، فرهنگی، رفاهی</string>
+    <string name="organization_type_husseiniyah_pilgrim_house_endowment">حسینیه و زائرسرای / موقوفه</string>
 
     //organization level
     <string name="organization_level_normal">معمولی</string>
@@ -409,8 +434,8 @@
     <string name="status_suspend">معلق</string>
     <string name="status_suspended">تعلیق شده</string>
     <string name="status_closed">بسته شده</string>
-    <string name="status_yellow">زرد</string>
-    <string name="status_orange">ارجاع فوری / نارنجی</string>
+    <string name="status_yellow">زرد فعال</string>
+    <string name="status_orange">ارجاع فوری</string>
 
     <string name="status_planned">برنامه‌ریزی شده</string>
     <string name="status_done">انجام شده</string>
@@ -500,12 +525,12 @@
 
 
     //tab
-    <string name="tab_organization_basic_info">اطلاعات پایه</string>
+    <string name="tab_organization_basic_info">اطلاعات سازمان</string>
     <string name="tab_organization_general_info">اطلاعات آماری</string>
     <string name="tab_visits">بازدیدها</string>
-    <string name="tab_organization_persons">اشخاص</string>
+    <string name="tab_organization_persons">اشخاص سازمان</string>
     <string name="tab_organization_visitor">بازاریاب</string>
-    <string name="tab_organization_ticket">بلیط ها</string>
+    <string name="tab_organization_ticket">صدور/ مصرف ها</string>
     <string name="tab_organization_stands">استندها</string>
     <string name="tab_organization_contracts">قراردادها</string>
     <string name="tab_organization_serials">سریال ها</string>
@@ -567,6 +592,8 @@
     <string name="label_geo_coordinates">مختصات جغرافیایی</string>
     <string name="format_geo_coordinates">عرض جغرافیایی: %1$s\nطول جغرافیایی: %2$s</string>
     <string name="placeholder_empty_value">—</string>
+    <string name="label_advanced_report_title">گزارش فعالیت ها در بازه زمانی</string>
+    <string name="label_fetch_data">دریافت اطلاعات</string>
 
     // nav
     <string name="nav_dashboard">داشبورد</string>
@@ -700,6 +727,7 @@
     <string name="error_server_unavailable">سرور در حال حاضر در دسترس نیست. لطفاً دوباره تلاش کنید.</string>
     <string name="error_http">خطای ارتباط با سرور (%1$d)</string>
     <string name="error_end_date_before_start">تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.</string>
+    <string name="error_organization_no_active_contract">این سازمان قرارداد همکاری فعالی ندارد. ابتدا قرارداد ثبت کنید.</string>
 
     <!-- Login -->
     <string name="login_username_required">نام کاربری را وارد کنید</string>
@@ -755,6 +783,7 @@
     <string name="label_confirm_termination">تأیید خاتمه</string>
     <string name="label_waiting_synchronization">در انتظار همگام سازی</string>
     <string name="error_contract_not_found">قراردادی یافت نشد</string>
+    <string name="label_clear_cache_title">پاک کردن داده‌ها</string>
 
     <string name="error_warning_create">خطا در ثبت تذکر</string>
     <string name="error_warning_update">خطا در ویرایش تذکر</string>
@@ -764,7 +793,9 @@
     <string name="error_meeting_update">خطا در ویرایش بازدید</string>
     <string name="error_assign_serial_offer">خطا در ثبت تخصیص سریال</string>
     <string name="error_update_serial_offer">خطا در ویرایش تخصیص سریال</string>
-    <string name="error_change_status_serial_offer">خطا در تتغییر وضعیت  تخصیص سریال</string>
+    <string name="error_change_status_serial_offer">خطا در تغییر وضعیت  تخصیص سریال</string>
+    <string name="error_delete_attachment">خطا در حذف فایل</string>
+    <string name="msg_attachment_delete_success">"فایل پیوست با موفقیت حذف شد</string>
 
     <string name="label_assign_serial_offer">تخصیص سریال</string>
     <string name="label_update_serial_offer">ویرایش سریال</string>
@@ -774,6 +805,7 @@
     <string name="msg_changes_saved_offline_synchronized_connection">تغییرات به صورت آفلاین ذخیره شد و در اولین اتصال همگام خواهد شد.</string>
     <string name="msg_file_uploaded_successfully">فایل با موفقیت آپلود شد.</string>
     <string name="msg_person_created">شخص با موفقیت ثبت شد.</string>
+    <string name="msg_person_updated">شخص با موفقیت ویرایش شد.</string>
     <string name="error_invalid_mobile">شماره موبایل باید ۱۱ رقم و با 09 شروع شود</string>
     <string name="msg_server_error">خطا در دریافت اطلاعات از سرور</string>
     <string name="msg_file_downloaded_successfully">فایل با موفقیت ذخیره شد</string>
@@ -798,6 +830,7 @@
     <string name="label_close">بستن</string>
     <string name="label_product_service_title">کالا و خدمات مرتبط</string>
     <string name="label_serial_number">سریال بلیط</string>
+    <string name="label_issue_type">نوع صدور</string>
     <string name="label_issue_number">شماره صدور</string>
     <string name="label_customer">مشتری</string>
     <string name="label_customer_type">نوع مشتری</string>

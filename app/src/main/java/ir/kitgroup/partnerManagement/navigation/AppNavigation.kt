@@ -28,7 +28,9 @@ import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.theme.ThemeViewModel
+import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import ir.kitgroup.partnerManagement.feature.contract.navigation.contractNavGraph
+import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardReportFilterScreen
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardScreen
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.MapRoute
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
@@ -52,16 +54,22 @@ fun AppNavigation(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    val roleCode by sessionViewModel.roleCode.collectAsState()
+    val isSupervisor = remember(roleCode) {
+        UserRole.fromCode(roleCode?.toString().orEmpty()) == UserRole.SUPERVISOR
+    }
+
     val userFullName by sessionViewModel.fullName.collectAsState()
 
     val topBarTitle: String? = when (currentRoute) {
-       BottomNavItem.Dashboard.route -> {
+        BottomNavItem.Dashboard.route -> {
             if (!userFullName.isNullOrBlank()) {
                 stringResource(R.string.label_welcome_user, userFullName!!.trim())
             } else {
                 stringResource(R.string.nav_dashboard)
             }
         }
+
         BottomNavItem.Dashboard.route -> stringResource(R.string.nav_dashboard)
         BottomNavItem.Organizations.route -> stringResource(R.string.nav_organizations)
         BottomNavItem.Meetings.route -> stringResource(R.string.nav_meetings)
@@ -70,14 +78,17 @@ fun AppNavigation(
         else -> null
     }
 
-    val mainTabRoutes = remember {
-        setOf(
-            BottomNavItem.Dashboard.route,
-            BottomNavItem.Organizations.route,
-            BottomNavItem.Meetings.route,
-            BottomNavItem.Offers.route,
-            BottomNavItem.Profile.route
-        )
+
+    val mainTabRoutes = remember(isSupervisor) {
+        buildSet {
+            add(BottomNavItem.Dashboard.route)
+            add(BottomNavItem.Organizations.route)
+            add(BottomNavItem.Meetings.route)
+            if (isSupervisor) {
+                add(BottomNavItem.Offers.route)
+            }
+            add(BottomNavItem.Profile.route)
+        }
     }
 
     val showBottomBar = currentRoute in mainTabRoutes
@@ -102,7 +113,8 @@ fun AppNavigation(
                     exit = fadeOut(animationSpec = tween(durationMillis = 100))
                 ) {
                     BottomNavigationBar(
-                        navController = navController
+                        navController = navController,
+                        isSupervisor = isSupervisor
                     )
                 }
             }
@@ -126,7 +138,9 @@ fun AppNavigation(
                     composable(BottomNavItem.Dashboard.route) {
                         DashboardScreen(navController)
                     }
-
+                    composable(route = Screen.DashboardReportFilter.route) {
+                        DashboardReportFilterScreen(navController = navController)
+                    }
                     composable(Screen.Map.route) {
                         MapRoute(
                             onBackClick = navController::popBackStack

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -92,13 +91,13 @@ import ir.kitgroup.partnerManagement.feature.organization.ui.detail.contract.Org
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.meeting.OrganizationMeetingsTabContent
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.person.OrganizationPersonsTabContent
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.serial.OrganizationSerialsTabContent
-
 import androidx.compose.material3.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
 import ir.kitgroup.partnerManagement.core.ui.components.*
-import ir.kitgroup.partnerManagement.feature.attachment.AttachmentViewModel
+import ir.kitgroup.partnerManagement.feature.organization.ui.detail.basic.OrganizationBasicInfoTabContent
+import ir.kitgroup.partnerManagement.feature.organization.ui.detail.general.OrganizationGeneralInfoTabContent
 
 @Composable
 fun OrganizationDetailScreen(
@@ -135,10 +134,22 @@ fun OrganizationDetailScreen(
     val currentRole = remember(roleCode) { UserRole.fromCode(roleCode.toString()) }
     val isSupervisor = currentRole == UserRole.SUPERVISOR
 
+    val isVisitor = currentRole == UserRole.MARKETER
+
+    val isOrganizationInactive = organization?.organization?.status?.let { status ->
+        OrganizationStatus.fromId(status) == OrganizationStatus.INACTIVE
+    } == true
+
+    val canEditOrganization = !(isVisitor && isOrganizationInactive)
+
+
     var selectedTab by rememberSaveable { mutableStateOf(OrganizationDetailTab.BASIC_INFO) }
     val visibleTabs = remember(isSupervisor) {
         OrganizationDetailTab.entries.filter { tab ->
             tab != OrganizationDetailTab.VISITOR || isSupervisor
+        }
+        OrganizationDetailTab.entries.filter { tab ->
+            tab != OrganizationDetailTab.CONTRACTS || isSupervisor
         }
     }
 
@@ -171,28 +182,30 @@ fun OrganizationDetailScreen(
         snackbarHost = { SnackbarHost(hostState = snackBarHostState) },
         bottomBar = {
             if (organization != null && selectedTab == OrganizationDetailTab.BASIC_INFO) {
-                Surface(
-                    color = appColors.screenBackground,
-                    tonalElevation = 4.dp,
-                    shadowElevation = 8.dp
-                ) {
+                val showBottomBar = isSupervisor || canEditOrganization
+
+                if (showBottomBar) {
                     DualActionButtonBottomBar(
                         primaryText = stringResource(R.string.label_edit_organization),
-                        secondaryText = stringResource(R.string.label_determination_organization_status),
                         primaryIcon = Icons.Outlined.Edit,
-                        secondaryIcon = Icons.Outlined.Cancel,
-                        secondaryVariant = SecondaryButtonVariant.FILLED,
-                        buttonHeight = 44.dp,
                         onPrimaryClick = { onEditClick(organizationId) },
+                        showPrimary = canEditOrganization,
+                        secondaryText = stringResource(R.string.label_determination_organization_status),
+                        secondaryIcon = Icons.Outlined.Cancel,
                         onSecondaryClick = {
                             if (!uiStateChange.isChangeStatus) {
                                 showStatusDialog = true
                             }
-                        }
+                        },
+                        showSecondary = isSupervisor,
+                        isSecondaryLoading = uiStateChange.isChangeStatus,
+                        secondaryVariant = SecondaryButtonVariant.FILLED,
+                        buttonHeight = 44.dp
                     )
                 }
             }
         },
+
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Surface(
@@ -273,6 +286,10 @@ fun OrganizationDetailScreen(
                                 )
                             }
 
+                            OrganizationDetailTab.PERSONS -> {
+                                OrganizationPersonsTabContent(organizationId = organizationId)
+                            }
+
                             OrganizationDetailTab.GENERAL_INFO -> {
                                 OrganizationGeneralInfoTabContent(organization = currentOrganization)
                             }
@@ -285,9 +302,6 @@ fun OrganizationDetailScreen(
                                 )
                             }
 
-                            OrganizationDetailTab.PERSONS -> {
-                                OrganizationPersonsTabContent(organizationId = organizationId)
-                            }
 
                             OrganizationDetailTab.STANDS -> {
                                 OrganizationStandsTabContent(
@@ -297,13 +311,6 @@ fun OrganizationDetailScreen(
                                 )
                             }
 
-                            OrganizationDetailTab.CONTRACTS -> {
-                                OrganizationContractsTabContent(
-                                    organizationId = organizationId,
-                                    onAssignContractClick = { onAssignContractClick(organizationId) },
-                                    onContractClick = { contract -> onContractClick(contract) }
-                                )
-                            }
 
                             OrganizationDetailTab.WARNING -> {
                                 OrganizationWarningTabContent(
@@ -311,16 +318,14 @@ fun OrganizationDetailScreen(
                                     isSupervisor = isSupervisor,
                                     onAddWarningClick = {
                                         warningToEdit = null
-                                        // showWarningDialog = true
                                     },
                                     onEditWarningClick = { item ->
                                         warningToEdit = item
-                                        // showWarningDialog = true
                                     },
-                                    onMeetingClick = { meetId ->
+                                    onMeetingClick = { meetingId ->
                                         navController.navigate(
                                             Screen.MeetingDetail.createRoute(
-                                                meetingId = meetId
+                                                meetingId = meetingId
                                             )
                                         )
                                     }
@@ -330,6 +335,7 @@ fun OrganizationDetailScreen(
                             OrganizationDetailTab.SERIALS -> {
                                 OrganizationSerialsTabContent(
                                     organizationId = organizationId,
+                                    isSupervisor = isSupervisor,
                                     onAddTicketClick = {
                                         val activeContractId =
                                             organization?.organization!!.activeContractId
@@ -341,7 +347,7 @@ fun OrganizationDetailScreen(
                                         } else {
                                             Toast.makeText(
                                                 context,
-                                                "این سازمان قرارداد همکاری فعالی ندارد. ابتدا قرارداد ثبت کنید.",
+                                                context.getString(R.string.error_organization_no_active_contract),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -350,6 +356,13 @@ fun OrganizationDetailScreen(
                                         navController.navigate(
                                             Screen.AssignedSerialDetail.createRoute(
                                                 ticket.assignedSerial.serialAssignmentId
+                                            )
+                                        )
+                                    },
+                                    onMeetingClick = { meetingId ->
+                                        navController.navigate(
+                                            Screen.MeetingDetail.createRoute(
+                                                meetingId = meetingId
                                             )
                                         )
                                     }
@@ -367,10 +380,20 @@ fun OrganizationDetailScreen(
                                     onDeleteVisitorClick = { id -> onDeleteVisitorClick(id) }
                                 )
                             }
+
+                            OrganizationDetailTab.CONTRACTS -> {
+                                OrganizationContractsTabContent(
+                                    organizationId = organizationId,
+                                    onAssignContractClick = {
+                                        onAssignContractClick(
+                                            organizationId
+                                        )
+                                    },
+                                    onContractClick = { contract -> onContractClick(contract) }
+                                )
+                            }
                         }
                     }
-
-
                 }
             }
         }

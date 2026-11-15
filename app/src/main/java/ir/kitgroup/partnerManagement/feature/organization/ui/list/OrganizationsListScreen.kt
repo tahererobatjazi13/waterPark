@@ -53,7 +53,6 @@ fun OrganizationsListScreen(
     onOrganizationClick: (String) -> Unit,
     onAddOrganizationClick: () -> Unit,
     onLocationClick: ((latitude: Double, longitude: Double) -> Unit)? = null,
-    modifier: Modifier = Modifier,
     organizationsListViewModel: OrganizationsListViewModel = hiltViewModel()
 ) {
     val appColors = LocalPartnerManagementColors.current
@@ -89,6 +88,8 @@ fun OrganizationsListScreen(
                 val query = searchQuery.trim()
                 val matchesSearch = query.isBlank() ||
                         item.organization.name.orEmpty().contains(query, ignoreCase = true) ||
+                        item.organization.code.orEmpty().contains(query, ignoreCase = true) ||
+                        item.organization.orgCode.orEmpty().contains(query, ignoreCase = true) ||
                         item.organization.address.orEmpty().contains(query, ignoreCase = true) ||
                         item.organization.phone.orEmpty().contains(query) ||
                         item.cityName.contains(query, ignoreCase = true) ||
@@ -102,8 +103,9 @@ fun OrganizationsListScreen(
             }
         }
 
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackBarHostState) },
@@ -154,16 +156,14 @@ fun OrganizationsListScreen(
                     .fillMaxSize()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp)
             ) {
-                // جستجو و پاک کردن سریع
+                // جستجو
                 FilterSection(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    hint = "جستجوی نام سازمان، تلفن یا آدرس..."
+                    hint = stringResource(R.string.hint_search_organization)
                 )
 
-                // Spacer(modifier = Modifier.height(4.dp))
-
-                // چیپ‌های فیلتر سریع (تک‌لمسی و ارگونومیک)
+                // چیپ‌های فیلتر سریع
                 OrganizationsQuickFilterChips(
                     selectedStatus = selectedStatus,
                     statusOptions = statusOptions,
@@ -176,8 +176,6 @@ fun OrganizationsListScreen(
                         searchQuery = ""
                     }
                 )
-
-                //   Spacer(modifier = Modifier.height(6.dp))
 
                 // نوار وضعیت تعداد نتایج و ریست سریع
                 if (filteredOrganizations != null) {
@@ -249,15 +247,14 @@ fun OrganizationsListScreen(
                             itemsIndexed(
                                 items = filteredOrganizations!!,
                                 key = { _, item -> item.organization.organizationId }
-                            ) { index, organization ->
+                            ) { _, organization ->
                                 val orgThumbnail =
                                     organization.attachments.firstOrNull { it.isHeader }
                                         ?: organization.attachments.firstOrNull()
 
-                                ModernOrganizationCard(
+                                OrganizationCard(
                                     baseUrl = baseUrl,
                                     item = organization,
-                                    number = index + 1,
                                     thumbnail = orgThumbnail,
                                     onClick = { onOrganizationClick(organization.organization.organizationId) },
                                     onPhoneClick = { phone ->
@@ -313,7 +310,7 @@ private fun OrganizationsQuickFilterChips(
                     label = {
                         Text(
                             text = stringResource(R.string.label_has_warnings),
-                            style = typography.labelMedium
+                            style = typography.labelLarge
                         )
                     },
                     leadingIcon = {
@@ -347,7 +344,7 @@ private fun OrganizationsQuickFilterChips(
                     label = {
                         Text(
                             text = stringResource(status.titleRes),
-                            style = typography.labelMedium
+                            style = typography.labelLarge
                         )
                     },
                     shape = RoundedCornerShape(10.dp),
@@ -371,10 +368,9 @@ private fun OrganizationsQuickFilterChips(
  * کارت مدرن سازمان با پشتیبانی از اقدامات سریع (تماس، نقشه) و چیدمان روان
  */
 @Composable
-fun ModernOrganizationCard(
+fun OrganizationCard(
     baseUrl: String,
     item: OrganizationWithDetail,
-    number: Int,
     thumbnail: AttachmentFileEntity? = null,
     onClick: () -> Unit,
     onPhoneClick: (String) -> Unit,
@@ -387,20 +383,22 @@ fun ModernOrganizationCard(
     val warningCount = item.organization.countWarning ?: 0
     val orgGrade = item.organization.grade ?: 0
     val orgName = item.organization.name.orEmpty()
+    val code = item.organization.code.orEmpty()
+    val orgCode = item.organization.orgCode.orEmpty()
     val phone = item.organization.phone?.trim()
 
     val lat = item.organization.latitude
     val lng = item.organization.longitude
     val hasValidLocation = (lat != null && lng != null && lat != 0.0 && lng != 0.0)
-    // ساخت آدرس سرور کاملاً امن بر اساس شناسه یا مسیر نسبی
+
     val serverImageUrl: String? = when {
         thumbnail == null -> null
-        !thumbnail.attachmentFileId.isNullOrBlank() -> {
+        thumbnail.attachmentFileId.isNotBlank() -> {
             "${baseUrl.trimEnd('/')}/api/OrgAttachmentFiles/download/${thumbnail.attachmentFileId}"
         }
 
         !thumbnail.fileUrl.isNullOrBlank() -> {
-            val path = thumbnail.fileUrl!!.removePrefix("/")
+            val path = thumbnail.fileUrl.removePrefix("/")
             "${baseUrl.trimEnd('/')}/$path"
         }
 
@@ -444,12 +442,11 @@ fun ModernOrganizationCard(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // ردیف اول: تصویر، عنوان، رتبه و نشان وضعیت
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // آواتار سازمان
+                // عکس سازمان
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(imageModel)
@@ -473,7 +470,12 @@ fun ModernOrganizationCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$number. $orgName",
+                            text = buildString {
+                                if (orgCode.isNotBlank()) {
+                                    append("$orgCode - ")
+                                }
+                                append(orgName)
+                            },
                             style = typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.onSurface,
@@ -487,6 +489,16 @@ fun ModernOrganizationCard(
                         StatusBadge(status = OrganizationStatus.fromId(item.organization.status))
                     }
 
+                    // نمایش کد سیستمی سازمان
+                    if (code.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.label_system_code, code),
+                            style = typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Row(
@@ -530,7 +542,7 @@ fun ModernOrganizationCard(
             HorizontalDivider(color = appColors.border.copy(alpha = 0.5f), thickness = 0.6.dp)
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ردیف دوم: آدرس سازمان + اکشن‌های سریع (تماس و مسیریابی)
+            // آدرس سازمان + اکشن‌های سریع (تماس و مسیریابی)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -557,7 +569,7 @@ fun ModernOrganizationCard(
                     )
                 }
 
-                // دکمه‌های اکشن سریع میدانی (Quick Actions)
+                // دکمه‌های اکشن سریع
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically

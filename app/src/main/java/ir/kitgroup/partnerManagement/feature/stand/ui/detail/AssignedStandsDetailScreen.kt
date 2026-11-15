@@ -18,14 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.window.Dialog
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.entity.StandTypeEntity
 import ir.kitgroup.partnerManagement.core.database.model.AssignedStandWithDetail
@@ -42,7 +39,7 @@ fun AssignedStandsDetailScreen(
     val standDetail by viewModel.standDetail.collectAsStateWithLifecycle()
     val uiStateChange by viewModel.uiStateChange.collectAsStateWithLifecycle()
 
-    var showStatusDialog by rememberSaveable { mutableStateOf(false) }
+    var showStatusChangeDialog by rememberSaveable { mutableStateOf(false) }
     val snackBarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -69,14 +66,14 @@ fun AssignedStandsDetailScreen(
             if (detail != null) {
                 DualActionButtonBottomBar(
                     primaryText = stringResource(R.string.label_allocation_edit),
-                    secondaryText = stringResource(R.string.label_determination_status),
+                    secondaryText = stringResource(R.string.label_change_status),
                     primaryIcon = Icons.Outlined.Edit,
                     secondaryIcon = Icons.Outlined.Cancel,
                     secondaryVariant = SecondaryButtonVariant.FILLED,
                     buttonHeight = 50.dp,
                     onPrimaryClick = { onEditClick(detail.assignedStand.assignedStandId) },
                     onSecondaryClick = {
-                        if (!uiStateChange.isChangeStatus) showStatusDialog = true
+                        if (!uiStateChange.isChangeStatus) showStatusChangeDialog = true
                     }
                 )
             }
@@ -123,17 +120,24 @@ fun AssignedStandsDetailScreen(
                 }
             }
 
-            if (showStatusDialog) {
-                ChangeAssignedStandStatusDialog(
-                    initialStatus = StandAssignmentStatus.fromId(assignedStand.statusAssign),
+            if (showStatusChangeDialog) {
+                val initialStatus = StandAssignmentStatus.fromId(assignedStand.statusAssign)
+
+                ChangeStatusDialog(
+                    title = stringResource(R.string.label_determination_status_stand),
+                    initialStatus = initialStatus,
+                    entries = StandAssignmentStatus.entries,
+                    itemTitle = { context.getString(it.titleRes) },
                     isSubmitting = uiStateChange.isChangeStatus,
-                    onDismiss = { if (!uiStateChange.isChangeStatus) showStatusDialog = false },
+                    onDismiss = {
+                        if (!uiStateChange.isChangeStatus) showStatusChangeDialog = false
+                    },
                     onConfirm = { newStatus ->
                         viewModel.changeStatusAssignStand(
                             newStatusId = newStatus.id,
-                            onErrorCallback = { showStatusDialog = false },
+                            onErrorCallback = { showStatusChangeDialog = false },
                             onSuccessCallback = {
-                                showStatusDialog = false; onStatusChangeSuccess()
+                                showStatusChangeDialog = false; onStatusChangeSuccess()
                             }
                         )
                     }
@@ -405,71 +409,4 @@ private fun EmptyAllocatedItemsCard() {
     }
 }
 
-@Composable
-private fun ChangeAssignedStandStatusDialog(
-    initialStatus: StandAssignmentStatus,
-    isSubmitting: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (StandAssignmentStatus) -> Unit
-) {
-    var selectedStatus by rememberSaveable { mutableStateOf(initialStatus) }
-    val statusEntries = remember { StandAssignmentStatus.entries }
-    val statusTitles = statusEntries.map { stringResource(it.titleRes) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "تعیین وضعیت استند",
-                        style = typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    DropdownSelectorField(
-                        value = stringResource(selectedStatus.titleRes),
-                        label = stringResource(R.string.label_status),
-                        placeholder = "",
-                        items = statusTitles,
-                        isRequired = true,
-                        onItemSelected = { selectedTitle ->
-                            val index = statusTitles.indexOf(selectedTitle)
-                            if (index >= 0) {
-                                selectedStatus = statusEntries[index]
-                            }
-                        }
-                    )
-
-                    if (isSubmitting) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CustomButton(
-                            text = stringResource(R.string.label_registration),
-                            enabled = !isSubmitting,
-                            onClick = { onConfirm(selectedStatus) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        CustomOutlinedButton(
-                            text = stringResource(R.string.label_cancel),
-                            enabled = !isSubmitting,
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}

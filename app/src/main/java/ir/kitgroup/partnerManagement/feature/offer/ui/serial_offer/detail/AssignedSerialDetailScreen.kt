@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.*
@@ -13,36 +16,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.components.BouncingDotsIndicator
-import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
-import ir.kitgroup.partnerManagement.core.ui.components.CustomOutlinedButton
-import ir.kitgroup.partnerManagement.core.ui.components.DropdownSelectorField
+import ir.kitgroup.partnerManagement.core.ui.components.ChangeStatusDialog
 import ir.kitgroup.partnerManagement.core.ui.components.DualActionButtonBottomBar
 import ir.kitgroup.partnerManagement.core.ui.components.StatusBadge
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.ContractOfferStatus
 import ir.kitgroup.partnerManagement.core.ui.util.SecondaryButtonVariant
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
+import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
+import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 
 @Composable
 fun AssignedSerialDetailScreen(
-    onNavigateBack: () -> Unit,
     onEditClick: (serialId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onStatusChangeSuccess: () -> Unit,
+    sessionViewModel: SessionViewModel = hiltViewModel(),
     viewModel: AssignedSerialDetailViewModel = hiltViewModel()
 ) {
     val serialDetail by viewModel.serialDetail.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val roleCode by sessionViewModel.roleCode.collectAsState()
+    val currentRole = remember(roleCode) {
+        UserRole.fromCode(roleCode.toString())
+    }
+    val isSupervisor = currentRole == UserRole.SUPERVISOR
+
     val appColors = LocalPartnerManagementColors.current
     val context = LocalContext.current
     val snackBarHostState = remember { SnackbarHostState() }
-
-    var showChangeStatusDialog by rememberSaveable { mutableStateOf(false) }
+    var showStatusChangeDialog by rememberSaveable { mutableStateOf(false) }
+    val uiStateChange by viewModel.uiStateChange.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel.uiEvent) {
         viewModel.uiEvent.collect { event ->
@@ -65,14 +75,23 @@ fun AssignedSerialDetailScreen(
             if (serialDetail != null) {
                 DualActionButtonBottomBar(
                     primaryText = stringResource(R.string.label_edit),
-                    secondaryText = stringResource(R.string.label_change_status),
+                    primaryIcon = Icons.Outlined.Edit,
                     onPrimaryClick = { onEditClick(viewModel.serialId) },
-                    onSecondaryClick = { showChangeStatusDialog = true },
-                    isSecondaryLoading = uiState.isLoading,
+                    showPrimary = isSupervisor,
+                    secondaryText = stringResource(R.string.label_change_status),
+                    secondaryIcon = Icons.Outlined.Cancel,
+                    onSecondaryClick = {
+                        if (!uiStateChange.isChangeStatus) {
+                            showStatusChangeDialog = true
+                        }
+                    },
+                    showSecondary = true,
+                    isSecondaryLoading = uiStateChange.isChangeStatus,
                     secondaryVariant = SecondaryButtonVariant.FILLED
                 )
             }
         }
+
     ) { innerPadding ->
         val currentItem = serialDetail
 
@@ -190,114 +209,28 @@ fun AssignedSerialDetailScreen(
             }
 
             // دیالوگ تغییر وضعیت
-            if (showChangeStatusDialog) {
+            if (showStatusChangeDialog) {
+                val initialStatus =
+                    ContractOfferStatus.fromId(serial.contractOfferStatus)
                 ChangeStatusDialog(
-                    currentStatusId = serial.contractOfferStatus,
-                    onDismiss = { showChangeStatusDialog = false },
-                    onConfirm = { selectedStatusId ->
-                        showChangeStatusDialog = false
+                    title = stringResource(R.string.label_determination_status_serial),
+                    initialStatus = initialStatus,
+                    entries = ContractOfferStatus.entries,
+                    itemTitle = { context.getString(it.titleRes) },
+                    isSubmitting = uiStateChange.isChangeStatus,
+                    onDismiss = {
+                        if (!uiStateChange.isChangeStatus) showStatusChangeDialog = false
+                    },
+                    onConfirm = { newStatus ->
                         viewModel.changeStatusSerialOffer(
-                            newStatusId = selectedStatusId.toString(),
+                            newStatusId = newStatus.id,
+                            onErrorCallback = { showStatusChangeDialog = false },
                             onSuccessCallback = {
-                                onNavigateBack
+                                showStatusChangeDialog = false; onStatusChangeSuccess()
                             }
                         )
                     }
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChangeStatusDialog(
-    currentStatusId: Int?,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit
-) {
-    val statuses = remember {
-        listOf(
-            ContractOfferStatus.DRAFT,
-            ContractOfferStatus.ACTIVE,
-            ContractOfferStatus.SUSPENDED,
-            ContractOfferStatus.EXHAUSTED
-        )
-    }
-
-    val statusTitles = statuses.map {
-        stringResource(it.titleRes)
-    }
-
-    var selectedStatus by rememberSaveable(currentStatusId) {
-        mutableIntStateOf(
-            statuses.find { it.id == currentStatusId }?.id
-                ?: ContractOfferStatus.ACTIVE.id
-        )
-    }
-
-    val selectedStatusTitle = statuses
-        .find { it.id == selectedStatus }
-        ?.let { stringResource(it.titleRes) }
-        .orEmpty()
-
-    Dialog(
-        onDismissRequest = onDismiss
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.label_change_status),
-                    style = typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                DropdownSelectorField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = selectedStatusTitle,
-                    label = stringResource(R.string.label_status),
-                    placeholder = "",
-                    items = statusTitles,
-                    isRequired = true,
-                    onItemSelected = { selectedTitle ->
-                        val index = statusTitles.indexOf(selectedTitle)
-
-                        if (index != -1) {
-                            selectedStatus = statuses[index].id
-                        }
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CustomButton(
-                        text = stringResource(R.string.label_confirm),
-                        onClick = {
-                            onConfirm(selectedStatus)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    CustomOutlinedButton(
-                        text = stringResource(R.string.label_cancel),
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
         }
     }

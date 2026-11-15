@@ -18,14 +18,15 @@ import ir.kitgroup.partnerManagement.core.repository.AttachmentFileRepository
 import ir.kitgroup.partnerManagement.core.repository.ContractRepository
 import ir.kitgroup.partnerManagement.core.repository.OrganizationRepository
 import ir.kitgroup.partnerManagement.core.repository.VisitorRepository
+import ir.kitgroup.partnerManagement.core.ui.model.StatusChangeUiState
 import ir.kitgroup.partnerManagement.core.ui.util.AppErrorMapper
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UiText
 import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.core.ui.util.isNetworkError
+import ir.kitgroup.partnerManagement.feature.attachment.AttachmentsFileUiState
 import ir.kitgroup.partnerManagement.feature.organization.model.ChangeStatusOrganizationRequest
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -119,8 +119,8 @@ class OrganizationDetailViewModel @Inject constructor(
                 initialValue = emptyList()
             )
 
-    private val _uiStateChange = MutableStateFlow(OrganizationDetailUiState())
-    val uiStateChange: StateFlow<OrganizationDetailUiState> = _uiStateChange.asStateFlow()
+    private val _uiStateChange = MutableStateFlow(StatusChangeUiState())
+    val uiStateChange: StateFlow<StatusChangeUiState> = _uiStateChange.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val uiEvent = _uiEvent.asSharedFlow()
@@ -265,7 +265,7 @@ class OrganizationDetailViewModel @Inject constructor(
                     )
                 }
             }.onFailure { error ->
-                //  اگر اینترنت قطع بود یا سرور خطا داد، مطمئن می‌شویم لودینگ بسته شود و دیتابیس لوکال اگر لود نشده خوانده شود
+                // ۳ اگر اینترنت قطع بود یا سرور خطا داد، مطمئن می‌شویم لودینگ بسته شود و دیتابیس لوکال اگر لود نشده خوانده شود
                 val cachedEntities =
                     attachmentFileDao.getOrganizationAttachments(organizationId)
                 val cachedDtos = cachedEntities.map { it.toDto() }

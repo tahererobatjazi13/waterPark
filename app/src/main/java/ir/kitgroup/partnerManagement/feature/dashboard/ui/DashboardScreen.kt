@@ -15,8 +15,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,19 +44,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import ir.kitgroup.partnerManagement.R
-import ir.kitgroup.partnerManagement.core.database.model.MeetingWithDetail
 import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
 import ir.kitgroup.partnerManagement.core.ui.components.EmptyState
-import ir.kitgroup.partnerManagement.core.ui.components.OfflinePendingFooterBanner
 import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
-import ir.kitgroup.partnerManagement.core.ui.components.StatusBadge
 import ir.kitgroup.partnerManagement.core.ui.theme.*
 import ir.kitgroup.partnerManagement.core.ui.util.*
 import ir.kitgroup.partnerManagement.feature.dashboard.model.SummaryCardData
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
 import ir.kitgroup.partnerManagement.feature.meeting.ui.list.MeetingCard
-import ir.kitgroup.partnerManagement.feature.meeting.ui.list.MeetingTypeChip
 import ir.kitgroup.partnerManagement.navigation.Screen
 
 @Composable
@@ -116,40 +113,63 @@ fun DashboardScreen(
     }
 
     val summaryItems = listOf(
+
         SummaryCardData(
             icon = Icons.Filled.Domain,
-            iconColor = Orange,
-            value = (statistics?.totalVisits ?: 0).toString(),
-            title = stringResource(R.string.label_total_meetings),
-            accent = Orange
+            iconColor = Green,
+            value = (statistics?.totalActiveOrg ?: 0).toString(),
+            title = stringResource(R.string.label_total_active_organization),
+            accent = Green
         ),
         SummaryCardData(
-            icon = Icons.Filled.Inventory2,
+            icon = Icons.Filled.Block,
+            iconColor = Red,
+            value = (statistics?.totalInactiveOrg ?: 0).toString(),
+            title = stringResource(R.string.label_total_inactive_organization),
+            accent = Red
+        ),
+        SummaryCardData(
+            icon = Icons.Filled.ReportProblem,
+            iconColor = WarningDark,
+            value = (statistics?.totalWarningOrg ?: 0).toString(),
+            title = stringResource(R.string.label_total_warning_organization),
+            accent = WarningDark
+        ),
+        SummaryCardData(
+            icon = Icons.Filled.WarningAmber,
+            iconColor = Orange,
+            value = (statistics?.totalOrangeOrg ?: 0).toString(),
+            title = stringResource(R.string.label_total_orange_organization),
+            accent = Orange
+        ),
+
+        SummaryCardData(
+            icon = Icons.Filled.Domain,
             iconColor = Blue,
-            value = (statistics?.totalAssignedStands ?: 0).toString(),
-            title = stringResource(R.string.label_total_assigned_stands),
+            value = (statistics?.totalVisits ?: 0).toString(),
+            title = stringResource(R.string.label_total_meetings),
             accent = Blue
         ),
         SummaryCardData(
-            icon = Icons.Filled.ConfirmationNumber,
+            icon = Icons.Filled.Inventory2,
             iconColor = Purple,
-            value = (statistics?.totalAssignedSerials ?: 0).toString(),
-            title = stringResource(R.string.label_total_assigned_serials),
+            value = (statistics?.totalAssignedStands ?: 0).toString(),
+            title = stringResource(R.string.label_total_assigned_stands),
             accent = Purple
         ),
         SummaryCardData(
-            icon = Icons.Filled.AssignmentTurnedIn,
+            icon = Icons.Filled.ConfirmationNumber,
             iconColor = Green,
-            value = (statistics?.activeContractsCount ?: 0).toString(),
-            title = stringResource(R.string.label_total_active_contracts_count),
+            value = (statistics?.totalAssignedSerials ?: 0).toString(),
+            title = stringResource(R.string.label_total_assigned_serials),
             accent = Green
         ),
         SummaryCardData(
             icon = Icons.Filled.Warning,
-            iconColor = Red,
+            iconColor = WarningDark,
             value = (statistics?.totalWarningsRegistered ?: 0).toString(),
             title = stringResource(R.string.label_total_warnings_registered),
-            accent = Red
+            accent = WarningDark
         )
     )
 
@@ -216,26 +236,32 @@ fun DashboardScreen(
 
                 // خلاصه وضعیت آماری
                 item {
-                    //  SummaryGridSection(summaryItems)
-                    SummaryRowSection(summaryItems)
-                }
-
-                // ماژول‌های سیستم
-                item {
-                    QuickAccessSection(
-                        onContractClick = { navController.navigate(Screen.ContractsList.route) },
-                        onAdvertisingClick = {
-                            if (isSupervisor) {
-                                navController.navigate(Screen.AdvertisingStandMenu.route)
-                            } else {
-                                navController.navigate(Screen.AssignedStandsOrganizationList.route)
-                            }
-                        },
-                        onReportClick = { navController.navigate(Screen.ReportMenu.route) },
-                        onMapClick = { navController.navigate(Screen.Map.route) }
+                    SummaryRowSection(
+                        summaryItems = summaryItems,
+                        onFilterDateClick = {
+                            navController.navigate(Screen.DashboardReportFilter.route)
+                        }
                     )
                 }
 
+
+                // ماژول‌های سیستم
+                if (isSupervisor) {
+                    item {
+                        QuickAccessSection(
+                            onContractClick = { navController.navigate(Screen.ContractsList.route) },
+                            onAdvertisingClick = {
+                                if (isSupervisor) {
+                                    navController.navigate(Screen.AdvertisingStandMenu.route)
+                                } else {
+                                    navController.navigate(Screen.AssignedStandsOrganizationList.route)
+                                }
+                            },
+                            onReportClick = { navController.navigate(Screen.ReportMenu.route) },
+                            onMapClick = { navController.navigate(Screen.Map.route) }
+                        )
+                    }
+                }
                 item {
 
                     Column(
@@ -523,23 +549,60 @@ private fun QuickActionCard(
 /**
  * بخش خلاصه وضعیت آماری در قالب یک ردیف افقی با اسکرول نرم
  */
+
+
 @Composable
 private fun SummaryRowSection(
     summaryItems: List<SummaryCardData>,
+    onFilterDateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SectionTitle(
-            stringResource(R.string.label_summary_title), Icons.Default.Analytics,
-            titleColor = MaterialTheme.colorScheme.primary
-        )
-
-        LazyRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.weight(1f)
+            ) {
+                SectionTitle(
+                    stringResource(R.string.label_summary_title),
+                    Icons.Default.Analytics,
+                    titleColor = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            TextButton(
+                onClick = onFilterDateClick,
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.label_report_date_range),
+                    style = typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Icon(
+                    imageVector = Icons.Default.ArrowBackIosNew,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(2),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(176.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 2.dp)
         ) {
             items(
@@ -548,12 +611,13 @@ private fun SummaryRowSection(
             ) { item ->
                 CompactSummaryCard(
                     item = item,
-                    modifier = Modifier.width(145.dp)
+                    modifier = Modifier.width(150.dp)
                 )
             }
         }
     }
 }
+
 
 /**
  * کارت آماری کامپکت با جلوه بصری مدرن و حداقل اشغال فضا
@@ -564,8 +628,8 @@ private fun CompactSummaryCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.height(96.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.height(84.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -578,12 +642,12 @@ private fun CompactSummaryCard(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            item.accent.copy(alpha = 0.06f),
+                            item.accent.copy(alpha = 0.07f),
                             Color.Transparent
                         )
                     )
                 )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -593,8 +657,8 @@ private fun CompactSummaryCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(item.accent.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -602,7 +666,7 @@ private fun CompactSummaryCard(
                         imageVector = item.icon,
                         contentDescription = null,
                         tint = item.accent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
@@ -615,7 +679,7 @@ private fun CompactSummaryCard(
 
             Text(
                 text = item.title,
-                style = typography.labelSmall,
+                style = typography.labelMedium.copy(fontSize = 11.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -663,27 +727,27 @@ fun QuickAccessSection(
             )
         }
 
-    /*    Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            QuickAccessTile(
-                title = stringResource(R.string.label_reports),
-                icon = Icons.Filled.Assessment,
-                tint = PartnerManagementTheme.colors.purpleContainer,
-                onTint = PartnerManagementTheme.colors.onPurpleContainer,
-                onClick = onReportClick,
-                modifier = Modifier.weight(1f)
-            )
-            QuickAccessTile(
-                title = stringResource(R.string.label_map),
-                icon = Icons.Filled.Map,
-                tint = PartnerManagementTheme.colors.infoContainer,
-                onTint = PartnerManagementTheme.colors.onInfoContainer,
-                onClick = onMapClick,
-                modifier = Modifier.weight(1f)
-            )
-        }*/
+        /*    Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                QuickAccessTile(
+                    title = stringResource(R.string.label_reports),
+                    icon = Icons.Filled.Assessment,
+                    tint = PartnerManagementTheme.colors.purpleContainer,
+                    onTint = PartnerManagementTheme.colors.onPurpleContainer,
+                    onClick = onReportClick,
+                    modifier = Modifier.weight(1f)
+                )
+                QuickAccessTile(
+                    title = stringResource(R.string.label_map),
+                    icon = Icons.Filled.Map,
+                    tint = PartnerManagementTheme.colors.infoContainer,
+                    onTint = PartnerManagementTheme.colors.onInfoContainer,
+                    onClick = onMapClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }*/
     }
 }
 

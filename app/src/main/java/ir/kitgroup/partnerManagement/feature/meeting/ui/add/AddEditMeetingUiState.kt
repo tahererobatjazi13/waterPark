@@ -31,6 +31,7 @@ data class AddEditMeetingUiState(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val images: List<OrganizationImageItem> = emptyList(),
+    val isDeletingAttachmentId: String? = null ,
 
     // داده‌های Dropdown و کمکی
     val organizations: List<OrganizationWithDetail> = emptyList(),

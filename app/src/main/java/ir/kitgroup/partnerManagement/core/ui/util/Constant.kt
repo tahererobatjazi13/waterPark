@@ -6,11 +6,8 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import ir.kitgroup.partnerManagement.R
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Schedule
 import java.io.File
@@ -25,18 +22,9 @@ enum class ThemeMode {
 }
 
 enum class Status {
-    ACTIVE,
-    INACTIVE,
-    USED,
-    DELIVERED,
-    DRAFT,
-    BLOCKED,
     DONE,
     PLANNED,
-    CANCELLED,
-    RETURNED,
-    ORANGE,
-    CLOSED
+    CANCELLED
 }
 
 enum class OrganizationType(
@@ -66,6 +54,31 @@ enum class OrganizationType(
     ORGANIZATION_INSTITUTION(
         code = 5,
         titleRes = R.string.organization_type_organization_institution
+    ),
+
+    GUEST_HOUSE_INN(
+        code = 6,
+        titleRes = R.string.organization_type_guest_house_inn
+    ),
+
+    SUITE_APARTMENT_HOTEL(
+        code = 7,
+        titleRes = R.string.organization_type_suite_apartment_hotel
+    ),
+
+    RESIDENTIAL_COMPLEX_GUEST_HOUSE(
+        code = 8,
+        titleRes = R.string.organization_type_residential_complex_guest_house
+    ),
+
+    EDUCATIONAL_CULTURAL_RECREATIONAL_WELFARE(
+        code = 9,
+        titleRes = R.string.organization_type_educational_cultural_recreational_welfare
+    ),
+
+    HUSSEINIYAH_PILGRIM_HOUSE_ENDOWMENT(
+        code = 10,
+        titleRes = R.string.organization_type_husseiniyah_pilgrim_house_endowment
     );
 
     companion object {
@@ -106,23 +119,6 @@ enum class OrganizationLevel(
     }
 }
 
-enum class CardStatusFilter(
-    @StringRes val titleRes: Int,
-    val icon: ImageVector
-) {
-    All(
-        titleRes = R.string.label_all_status,
-        icon = Icons.Default.List
-    ),
-    Used(
-        titleRes = R.string.status_used,
-        icon = Icons.Default.CheckCircle
-    ),
-    Delivered(
-        titleRes = R.string.status_delivered,
-        icon = Icons.Default.LocalShipping
-    )
-}
 
 enum class AssignedStandFilterTab(val titleRes: Int) {
     All(R.string.label_all),
@@ -139,21 +135,19 @@ enum class OrganizationDetailTab(
     BASIC_INFO(
         titleRes = R.string.tab_organization_basic_info
     ),
+    PERSONS(
+        titleRes = R.string.tab_organization_persons
+    ),
     GENERAL_INFO(
         titleRes = R.string.tab_organization_general_info
     ),
     VISITS(
         titleRes = R.string.tab_visits
     ),
-    PERSONS(
-        titleRes = R.string.tab_organization_persons
-    ),
     STANDS(
         titleRes = R.string.tab_organization_stands
     ),
-    CONTRACTS(
-        titleRes = R.string.tab_organization_contracts
-    ),
+
     WARNING(
         titleRes = R.string.tab_organization_warnings
     ),
@@ -166,6 +160,9 @@ enum class OrganizationDetailTab(
     VISITOR(
         titleRes = R.string.tab_organization_visitor
     ),
+    CONTRACTS(
+        titleRes = R.string.tab_organization_contracts
+    )
 }
 
 enum class StatusColor {
@@ -215,13 +212,14 @@ enum class PersonOrganizationStatus(
     override val titleRes: Int,
     override val colorType: StatusColor
 ) : AppStatus {
-
-    TERMINATION_COOPERATION(0, R.string.status_termination_cooperation, StatusColor.ERROR),
-    ACTIVE(1, R.string.status_active, StatusColor.SUCCESS);
+    DRAFT(0, R.string.status_draft, StatusColor.INFO),
+    ACTIVE(1, R.string.status_active, StatusColor.SUCCESS),
+    INACTIVE(3, R.string.status_inactive, StatusColor.ERROR),
+    BLOCK(3, R.string.status_blocked, StatusColor.ERROR);
 
     companion object {
         fun fromId(id: Int?): PersonOrganizationStatus =
-            entries.find { it.id == id } ?: ACTIVE
+            entries.find { it.id == id } ?: DRAFT
     }
 }
 
@@ -674,7 +672,7 @@ enum class AttachmentFileType(
         ): List<AttachmentFileType> {
             return when (context) {
                 AttachmentContext.ORGANIZATION -> {
-                    // در سازمان: اگر فایل (ورد/پی‌دی‌اف) بود سردر و لابی حذف شوند، اگر عکس بود همه بیایند
+                    //  اگر فایل (ورد/پی‌دی‌اف) بود سردر و لابی حذف شوند، اگر عکس بود همه بیایند
                     if (isDocument) {
                         entries.filter { it != SIGNBOARD_IMAGE && it != LOBBY_IMAGE }
                     } else {
@@ -692,7 +690,6 @@ enum class AttachmentFileType(
     }
 }
 
-// متد کمکی برای باز کردن فایل دانلود شده با اپلیکیشن‌های مناسب دستگاه
 fun openDownloadedFile(context: Context, file: File) {
     if (!file.exists()) return
 
@@ -704,7 +701,7 @@ fun openDownloadedFile(context: Context, file: File) {
 
     val uri = androidx.core.content.FileProvider.getUriForFile(
         context,
-        "${context.packageName}.fileprovider", // باید با Manifest مطابقت داشته باشد
+        "${context.packageName}.fileprovider",
         file
     )
 
@@ -717,13 +714,12 @@ fun openDownloadedFile(context: Context, file: File) {
     try {
         context.startActivity(intent)
     } catch (e: Exception) {
-        // اگر هیچ اپلیکیشنی برای باز کردن این نوع فایل نصب نبود
         e.printStackTrace()
     }
 }
 
 fun isDocumentUri(context: Context, uri: Uri): Boolean {
-    // ۱. بررسی MimeType از طریق سیستم‌عامل
+    // بررسی MimeType از طریق سیستم‌عامل
     val mimeType = context.contentResolver.getType(uri)?.lowercase()
     if (mimeType != null) {
         if (mimeType.startsWith("image/")) return false
@@ -736,7 +732,7 @@ fun isDocumentUri(context: Context, uri: Uri): Boolean {
         }
     }
 
-    // ۲. بررسی نام واقعی فایل از ContentResolver (نه رشته خام uri)
+    //  بررسی نام واقعی فایل از ContentResolver
     var fileName: String? = null
     try {
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->

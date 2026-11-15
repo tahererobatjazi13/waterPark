@@ -69,9 +69,9 @@ class AssignedSerialsRepository @Inject constructor(
         )
     }
 
-    suspend fun changeStatusSerialOfferC(
+    suspend fun changeStatusSerialOffer(
         id: String,
-        status: String
+        status: Int
     ): Result<String?> {
         return ApiRequestExecutor.execute(
             defaultMessage = context.getString(R.string.error_change_status_serial_offer)

@@ -15,11 +15,13 @@ import ir.kitgroup.partnerManagement.core.ui.util.UiText
 import ir.kitgroup.partnerManagement.core.ui.util.toEnglishDigits
 import ir.kitgroup.partnerManagement.feature.offer.model.SerialOfferRequest
 import ir.kitgroup.partnerManagement.feature.offer.ui.offer_plan_list.repository.OfferPlanRepository
+import ir.kitgroup.partnerManagement.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -103,32 +105,32 @@ class AddEditSerialOfferViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isInitialLoading = true) }
             try {
-                assignedSerialsRepository.observeById(serialId).collect { detail ->
-                    detail?.let { item ->
-                        val serial = item.assignedSerial
+                val detail = assignedSerialsRepository.observeById(serialId).firstOrNull()
+                detail?.let { item ->
+                    val serial = item.assignedSerial
 
-                        // لود کردن قراردادهای سازمان این رکورد
-                        serial.organizationId?.let { orgId ->
-                            observeContracts(orgId)
-                        }
-
-                        _uiState.update { state ->
-                            state.copy(
-                                isEditMode = true,
-                                id = serial.serialAssignmentId,
-                                organizationId = serial.organizationId,
-                                selectedOfferPlanId = serial.offerId,
-                                selectedOfferPlanTitle = item.offerName,
-                                selectedContractId = serial.contractId,
-                                selectedContractTitle = item.contractName,
-                                serialPrefix = serial.serialPrefix.orEmpty(),
-                                countSerialText = (serial.count ?: 0).toString(),
-                                serialFromText = (serial.fromSerial ?: 0).toString(),
-                                selectedStatusId = serial.contractOfferStatus ?: 0,
-                                isInitialLoading = false
-                            )
-                        }
+                    serial.organizationId?.let { orgId ->
+                        observeContracts(orgId)
                     }
+
+                    _uiState.update { state ->
+                        state.copy(
+                            isEditMode = true,
+                            id = serial.serialAssignmentId,
+                            organizationId = serial.organizationId,
+                            selectedOfferPlanId = serial.offerId,
+                            selectedOfferPlanTitle = item.offerName,
+                            selectedContractId = serial.contractId,
+                            selectedContractTitle = item.contractName,
+                            serialPrefix = serial.serialPrefix.orEmpty(),
+                            countSerialText = (serial.count ?: 0).toString(),
+                            serialFromText = (serial.fromSerial ?: 0).toString(),
+                            selectedStatusId = serial.contractOfferStatus ?: 0,
+                            isInitialLoading = false
+                        )
+                    }
+                } ?: run {
+                    _uiState.update { it.copy(isInitialLoading = false) }
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isInitialLoading = false) }
@@ -230,7 +232,7 @@ class AddEditSerialOfferViewModel @Inject constructor(
                             UiText.DynamicString(serverMessage)
                         } else {
                             UiText.StringResource(
-                                if (state.isEditMode) R.string.msg_assign_serial_offer else R.string.msg_update_serial_offer
+                                if (state.isEditMode) R.string.msg_update_serial_offer else R.string.msg_assign_serial_offer
                             )
                         }
                         _uiEvent.emit(UiEvent.ShowMessage(uiMessage))

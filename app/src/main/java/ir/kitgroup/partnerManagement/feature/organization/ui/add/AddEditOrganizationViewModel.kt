@@ -1,4 +1,5 @@
 package ir.kitgroup.partnerManagement.feature.organization.ui.add
+
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.content.Context
@@ -52,7 +53,7 @@ import ir.kitgroup.partnerManagement.core.repository.OrganizationPersonRepositor
 import ir.kitgroup.partnerManagement.core.ui.util.PersonOrganizationRole
 import ir.kitgroup.partnerManagement.core.ui.util.isNetworkError
 import ir.kitgroup.partnerManagement.core.ui.util.mapDtosToImageItems
-import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.AddOrganizationPersonRequest
+import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 
 @HiltViewModel
 class AddEditOrganizationViewModel @Inject constructor(
@@ -111,7 +112,7 @@ class AddEditOrganizationViewModel @Inject constructor(
                 state.copy(
                     cities = cities,
                     visitors = visitors,
-                    visitorId = if (state.visitorId.isNullOrBlank()) defaultVisitorId else state.visitorId
+                    visitorId = state.visitorId.ifBlank { defaultVisitorId }
                 )
             }
 
@@ -295,8 +296,7 @@ class AddEditOrganizationViewModel @Inject constructor(
     fun submitOrganization(onSuccessCallback: () -> Unit) {
         val state = _uiState.value
         if (state.isLoading) return
-
-        if (!isValidIranianMobile(state.mobile)) {
+        if (state.mobile.isNotBlank() && !isValidIranianMobile(state.mobile)) {
             _uiEvent.tryEmit(
                 UiEvent.ShowError(
                     UiText.DynamicString(context.getString(R.string.error_invalid_mobile))
@@ -304,6 +304,7 @@ class AddEditOrganizationViewModel @Inject constructor(
             )
             return
         }
+
         // اعتبارسنجی‌های فرم...
         if (state.organizationName.isBlank()) {
             _uiEvent.tryEmit(UiEvent.ShowError(UiText.StringResource(R.string.label_organization_name_required)))
@@ -367,15 +368,27 @@ class AddEditOrganizationViewModel @Inject constructor(
                 val defaultPersonName = state.ownerName.ifBlank { state.organizationName }.trim()
                 Log.d("requestrequest222", request.toString())
 
-                if (state.isEditMode && !targetOrgId.isNullOrBlank()) {
+                if (state.isEditMode && targetOrgId.isNotBlank()) {
                     // --- ویرایش سازمان ---
                     val existingOrgWithDetail = repository.observeById(targetOrgId).firstOrNull()
                     val existingOrg = existingOrgWithDetail?.organization
+                    Log.d("UpdateOrg", "Request OwnerName: ${request}")
 
                     val syncResult = repository.updateOrganizationAndSync(request)
 
                     syncResult.fold(
                         onSuccess = { serverMsg ->
+                            syncManagerPersonForOrganization(
+                                organizationId = targetOrgId,
+                                personName = defaultPersonName,
+                                mobile = state.mobile.trim(),
+                                isOnline = true,
+                                typeRelation = true
+                            )
+
+                            if (_uiState.value.images.any { it.uploadedFileId == null }) {
+                                uploadImagesForOrganization(targetOrgId)
+                            }
                             val msg = if (!serverMsg.isNullOrBlank()) {
                                 UiText.DynamicString(serverMsg)
                             } else {
@@ -445,11 +458,12 @@ class AddEditOrganizationViewModel @Inject constructor(
                                 response.data?.takeIf { it.isNotBlank() } ?: targetOrgId
 
 
-                            createDefaultPersonForOrganization(
+                            syncManagerPersonForOrganization(
                                 organizationId = resolvedOrgId,
                                 personName = defaultPersonName,
                                 mobile = state.mobile.trim(),
-                                isOnline = true
+                                isOnline = true,
+                                typeRelation = true
                             )
 
                             if (_uiState.value.images.isNotEmpty()) {
@@ -457,7 +471,7 @@ class AddEditOrganizationViewModel @Inject constructor(
                             }
 
                             val msg = response.message
-                                ?.takeIf { it.isNotBlank() }
+                                .takeIf { it.isNotBlank() }
                                 ?.let { UiText.DynamicString(it) }
                                 ?: UiText.StringResource(R.string.msg_organization_created)
 
@@ -502,11 +516,12 @@ class AddEditOrganizationViewModel @Inject constructor(
                                 )
 
                                 repository.saveLocal(offlineEntity)
-                                createDefaultPersonForOrganization(
+                                syncManagerPersonForOrganization(
                                     organizationId = targetOrgId,
                                     personName = defaultPersonName,
                                     mobile = state.mobile.trim(),
-                                    isOnline = false
+                                    isOnline = false,
+                                    typeRelation = true,
                                 )
                                 _uiEvent.emit(UiEvent.ShowMessage(UiText.StringResource(R.string.msg_saved_local_storage_awaiting_synchronization)))
                                 delay(400)
@@ -582,16 +597,16 @@ class AddEditOrganizationViewModel @Inject constructor(
         )
         _uiState.update { it.copy(images = currentList) }
 
-        val currentOrgId = _uiState.value.organizationId
-        if (_uiState.value.isEditMode && !currentOrgId.isNullOrBlank()) {
-            uploadFileForOrganization(
-                fileUri = uri,
-                organizationId = currentOrgId,
-                fileType = fileType,
-                fileName = originalFileName.ifBlank { "org_${System.currentTimeMillis()}$extension" },
-                description = description
-            )
-        }
+        /* val currentOrgId = _uiState.value.organizationId
+         if (_uiState.value.isEditMode && !currentOrgId.isNullOrBlank()) {
+             uploadFileForOrganization(
+                 fileUri = uri,
+                 organizationId = currentOrgId,
+                 fileType = fileType,
+                 fileName = originalFileName.ifBlank { "org_${System.currentTimeMillis()}$extension" },
+                 description = description
+             )
+         }*/
     }
 
 
@@ -614,100 +629,109 @@ class AddEditOrganizationViewModel @Inject constructor(
             ext = when {
                 mimeType.contains("wordprocessingml", ignoreCase = true) ||
                         mimeType.contains("msword", ignoreCase = true) -> "docx"
+
                 mimeType.contains("pdf", ignoreCase = true) -> "pdf"
                 mimeType.contains("png", ignoreCase = true) -> "png"
-                mimeType.contains("jpeg", ignoreCase = true) || mimeType.contains("jpg", ignoreCase = true) -> "jpg"
+                mimeType.contains("jpeg", ignoreCase = true) || mimeType.contains(
+                    "jpg",
+                    ignoreCase = true
+                ) -> "jpg"
+
                 else -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "jpg"
             }
         }
 
         val finalExtension = if (ext.startsWith(".")) ext else ".$ext"
-        val finalName = if (fileName.isNotBlank()) fileName else "file_${System.currentTimeMillis()}$finalExtension"
+        val finalName =
+            fileName.ifBlank { "file_${System.currentTimeMillis()}$finalExtension" }
 
         return Pair(finalName, finalExtension)
     }
 
-    fun onRemoveImage(index: Int) {
-        val currentList = _uiState.value.images.toMutableList()
-        if (index in currentList.indices) {
-            currentList.removeAt(index)
-            _uiState.update { it.copy(images = currentList) }
-        }
-    }
-
     private suspend fun uploadImagesForOrganization(organizationId: String) {
         val imagesToUpload = _uiState.value.images.filter { it.uploadedFileId == null }
+        if (imagesToUpload.isEmpty()) return
 
         for (img in imagesToUpload) {
             val uri = img.uri ?: continue
-
             val (originalFileName, extension) = getFileNameAndExtension(uri)
-            val fileName = if (originalFileName.isNotBlank()) {
-                originalFileName
-            } else {
+            val finalFileName = originalFileName.ifBlank {
                 "org_${System.currentTimeMillis()}_${img.fileType}$extension"
             }
 
-            try {
-                val uploadResult = attachmentFileRepository.uploadAttachmentFile(
-                    context = context,
-                    uri = uri,
-                    organizationId = organizationId,
-                    meetingId = null,
-                    fileType = img.fileType,
-                    name = fileName,
-                    description = img.description
-                )
+            val uploadResult = attachmentFileRepository.uploadAttachmentFile(
+                context = context,
+                uri = uri,
+                organizationId = organizationId,
+                meetingId = null,
+                fileType = img.fileType,
+                name = finalFileName,
+                description = img.description
+            )
 
-                uploadResult.fold(
-                    onSuccess = { uploadResponse ->
-                        attachmentFileRepository.upsertUploadedAttachment(
-                            orgId = organizationId,
-                            meetingId = null,
-                            response = uploadResponse,
-                            fileType = img.fileType,
-                            description = img.description
-                        )
-                    },
-                    onFailure = { error ->
-                        error.printStackTrace()
+            uploadResult.fold(
+                onSuccess = { response ->
+                    attachmentFileRepository.upsertUploadedAttachment(
+                        orgId = organizationId,
+                        meetingId = null,
+                        response = response,
+                        fileType = img.fileType,
+                        description = img.description
+                    )
+                    // به‌روزرسانی شناسه در State تا فایل آپلودشده تلقی شود
+                    _uiState.update { state ->
+                        val updatedImages = state.images.map { currentImg ->
+                            if (currentImg.uri == img.uri) {
+                                currentImg.copy(uploadedFileId = response.attachmentFileId)
+                            } else {
+                                currentImg
+                            }
+                        }
+                        state.copy(images = updatedImages)
                     }
-                )
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+                },
+                onFailure = { error ->
+                    error.printStackTrace()
+                }
+            )
+
         }
     }
 
-    private suspend fun createDefaultPersonForOrganization(
+    private suspend fun syncManagerPersonForOrganization(
         organizationId: String,
         personName: String,
         mobile: String?,
-        isOnline: Boolean
+        isOnline: Boolean,
+        typeRelation: Boolean
     ) {
         if (personName.isBlank() && mobile.isNullOrBlank()) return
 
         val roleId = PersonOrganizationRole.MANAGER.id
         if (isOnline) {
-            val personRequest = AddOrganizationPersonRequest(
+            val personRequest = OrganizationPersonRequest(
                 organizationId = organizationId,
                 fullName = personName.ifBlank { "مدیر سازمان" },
                 role = roleId,
                 mobile = mobile?.takeIf { it.isNotBlank() },
                 phone = null,
                 gender = null,
+                statusRelation = 1,
                 description = "ثبت خودکار همزمان با ایجاد سازمان",
-                isCommissionEligible = false
+                isCommissionEligible = true,
+                typeRelation = typeRelation,
             )
 
             // ارسال به سرور؛ در صورت خطا، در دیتابیس محلی ذخیره می‌شود
-            val result = repository.addOrganizationPerson(personRequest)
+            val result = repository.createUpdateOrganizationPerson(personRequest)
             result.onFailure {
                 savePersonOffline(
                     orgId = organizationId,
                     name = personName,
                     role = roleId,
                     mobile = mobile,
+                    statusRelation = 1,
+                    typeRelation = typeRelation
                 )
             }
         } else {
@@ -717,6 +741,8 @@ class AddEditOrganizationViewModel @Inject constructor(
                 name = personName,
                 role = roleId,
                 mobile = mobile,
+                statusRelation = 1,
+                typeRelation = typeRelation,
             )
         }
     }
@@ -725,7 +751,9 @@ class AddEditOrganizationViewModel @Inject constructor(
         orgId: String,
         name: String,
         role: Int,
+        statusRelation: Int,
         mobile: String?,
+        typeRelation: Boolean,
     ) {
         val offlinePerson = OrganizationPersonEntity(
             orgPersonId = UUID.randomUUID().toString(),
@@ -734,12 +762,89 @@ class AddEditOrganizationViewModel @Inject constructor(
             role = role,
             mobile = mobile.orEmpty(),
             gender = null,
+            statusRelation = statusRelation,
             description = "ثبت خودکار آفلاین",
-            isCommissionEligible = false,
+            isCommissionEligible = true,
+            typeRelation = typeRelation,
             syncStatus = SyncStatus.PENDING_INSERT,
-            isLocallyModified = true
+            isLocallyModified = true,
         )
         personRepository.saveLocal(offlinePerson)
     }
+
+
+    fun deleteAttachment(
+        attachmentId: String,
+        isHeader: Boolean = false,
+        isOnline: Boolean,
+        onSuccessCallback: (() -> Unit)? = null
+    ) {
+        // جلوگیری از کلیک‌های همزمان اگر در حال حذف یا پردازش دیگری باشد
+        if (_uiState.value.isDeletingAttachmentId != null) return
+
+        if (!isOnline) {
+            viewModelScope.launch {
+                _uiEvent.emit(
+                    UiEvent.ShowError(
+                        UiText.StringResource(R.string.error_network_internet)
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            // فعال کردن وضعیت لودینگ حذف برای این آیتم مشخص
+            _uiState.update { it.copy(isDeletingAttachmentId = attachmentId) }
+
+            try {
+                val result = attachmentFileRepository.deleteAttachmentFile(attachmentId)
+
+                result.fold(
+                    onSuccess = { serverMessage ->
+                        val uiMessage = if (!serverMessage.isNullOrBlank()) {
+                            UiText.DynamicString(serverMessage)
+                        } else {
+                            UiText.StringResource(R.string.msg_attachment_delete_success) // یا پیام پیش‌فرض شما
+                        }
+
+                        // به‌روزرسانی لیست تصاویر در UI (حذف آیتم از لیست)
+                        _uiState.update { state ->
+                            // اگر بخش هدر (Header) جداگانه دارید:
+                            // if (isHeader) state.copy(headerAttachment = null) else ...
+                            state.copy(
+                                images = state.images.filterNot { it.uploadedFileId == attachmentId }
+                            )
+                        }
+
+                        _uiEvent.emit(UiEvent.ShowMessage(uiMessage))
+                        onSuccessCallback?.invoke()
+                    },
+                    onFailure = { error ->
+                        _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(error)))
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(e)))
+            } finally {
+                // غیرفعال کردن لودینگ حذف
+                _uiState.update { it.copy(isDeletingAttachmentId = null) }
+            }
+        }
+    }
+
+    // متد کمکی برای حذف فایل‌های محلی (آپلود نشده)
+    fun removeLocalAttachment(index: Int) {
+        _uiState.update { state ->
+            val currentImages = state.images.toMutableList()
+            if (index in currentImages.indices) {
+                currentImages.removeAt(index)
+            }
+            state.copy(images = currentImages)
+        }
+    }
+
 
 }

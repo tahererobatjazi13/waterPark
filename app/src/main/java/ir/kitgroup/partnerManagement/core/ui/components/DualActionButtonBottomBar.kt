@@ -37,6 +37,8 @@ fun DualActionButtonBottomBar(
     isSecondaryLoading: Boolean = false,
     isPrimaryEnabled: Boolean = true,
     isSecondaryEnabled: Boolean = true,
+    showPrimary: Boolean = true,
+    showSecondary: Boolean = true,
     secondaryVariant: SecondaryButtonVariant = SecondaryButtonVariant.OUTLINED,
     buttonHeight: Dp = 48.dp,
     cornerRadius: Dp = 12.dp,
@@ -46,6 +48,8 @@ fun DualActionButtonBottomBar(
         color = LocalPartnerManagementColors.current.border
     )
 ) {
+    if (!showPrimary && !showSecondary) return
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = containerColor,
@@ -60,62 +64,67 @@ fun DualActionButtonBottomBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // دکمه اصلی (ویرایش / ثبت)
-            CustomButton(
-                text = primaryText,
-                onClick = onPrimaryClick,
-                icon = primaryIcon,
-                isLoading = isPrimaryLoading,
-                enabled = isPrimaryEnabled && !isSecondaryLoading,
-                fillMaxWidth = false,
-                height = buttonHeight,
-                cornerRadius = cornerRadius,
-                textStyle = MaterialTheme.typography.labelLarge,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1f)
-            )
-
-            // دکمه ثانویه (حذف / خاتمه)
-            val secondaryColors = when (secondaryVariant) {
-                SecondaryButtonVariant.OUTLINED -> ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.error,
-                    disabledContainerColor = Color.Transparent,
-                    disabledContentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
-                )
-
-                SecondaryButtonVariant.FILLED -> ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
+            // دکمه اصلی (ویرایش / ثبت) - فقط در صورت true بودن نمایش داده می‌شود
+            if (showPrimary) {
+                CustomButton(
+                    text = primaryText,
+                    onClick = onPrimaryClick,
+                    icon = primaryIcon,
+                    isLoading = isPrimaryLoading,
+                    enabled = isPrimaryEnabled && !isSecondaryLoading,
+                    fillMaxWidth = false,
+                    height = buttonHeight,
+                    cornerRadius = cornerRadius,
+                    textStyle = MaterialTheme.typography.labelLarge,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = if (showSecondary) Modifier.weight(1f) else Modifier.fillMaxWidth()
                 )
             }
 
-            val secondaryBorder = if (secondaryVariant == SecondaryButtonVariant.OUTLINED) {
-                BorderStroke(
-                    width = 1.dp,
-                    color = if (isSecondaryEnabled && !isPrimaryLoading) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
-                    }
-                )
-            } else null
+            // دکمه ثانویه (حذف / تغییر وضعیت) - فقط در صورت true بودن نمایش داده می‌شود
+            if (showSecondary) {
+                val secondaryColors = when (secondaryVariant) {
+                    SecondaryButtonVariant.OUTLINED -> ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = Color.Transparent,
+                        disabledContentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
+                    )
 
-            CustomButton(
-                text = secondaryText,
-                onClick = onSecondaryClick,
-                icon = secondaryIcon,
-                isLoading = isSecondaryLoading,
-                enabled = isSecondaryEnabled && !isPrimaryLoading,
-                fillMaxWidth = false,
-                height = buttonHeight,
-                cornerRadius = cornerRadius,
-                colors = secondaryColors,
-                border = secondaryBorder,
-                textStyle = MaterialTheme.typography.labelLarge,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1f)
-            )
+                    SecondaryButtonVariant.FILLED -> ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                }
+
+                val secondaryBorder = if (secondaryVariant == SecondaryButtonVariant.OUTLINED) {
+                    BorderStroke(
+                        width = 1.dp,
+                        color = if (isSecondaryEnabled && !isPrimaryLoading) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
+                        }
+                    )
+                } else null
+
+                CustomButton(
+                    text = secondaryText,
+                    onClick = onSecondaryClick,
+                    icon = secondaryIcon,
+                    isLoading = isSecondaryLoading,
+                    enabled = isSecondaryEnabled && !isPrimaryLoading,
+                    fillMaxWidth = false,
+                    height = buttonHeight,
+                    cornerRadius = cornerRadius,
+                    colors = secondaryColors,
+                    border = secondaryBorder,
+                    textStyle = MaterialTheme.typography.labelLarge,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = if (showPrimary) Modifier.weight(1f) else Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
+

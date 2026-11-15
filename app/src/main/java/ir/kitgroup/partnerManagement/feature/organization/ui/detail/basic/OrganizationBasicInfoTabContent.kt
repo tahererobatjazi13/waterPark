@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.organization.ui.detail
+package ir.kitgroup.partnerManagement.feature.organization.ui.detail.basic
 
 import android.content.Intent
 import android.net.Uri
@@ -307,9 +307,10 @@ private fun BasicInfoSection(
         border = BorderStroke(0.8.dp, appColors.border)
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
+
             if (!activeContractName.isNullOrBlank()) {
                 DetailRow(
-                    title = "قرارداد فعال",
+                    title = stringResource(R.string.label_active_contract),
                     value = activeContractName,
                     icon = Icons.Filled.Handshake,
                     valueColor = colors.primary
@@ -319,13 +320,31 @@ private fun BasicInfoSection(
 
             if (!activeVisitorName.isNullOrBlank()) {
                 DetailRow(
-                    title = "ویزیتور اختصاصی",
+                    title = stringResource(R.string.label_active_visitor),
                     value = activeVisitorName,
                     icon = Icons.Filled.Badge
                 )
                 ItemDivider()
             }
 
+            val orgCode = organization.organization.orgCode.orEmpty()
+            if (orgCode.isNotBlank()) {
+                DetailRow(
+                    title = stringResource(R.string.label_organization_code),
+                    value = orgCode,
+                    icon = Icons.Filled.Pin
+                )
+                ItemDivider()
+            }
+            val systemCode = organization.organization.code.orEmpty()
+            if (systemCode.isNotBlank()) {
+                DetailRow(
+                    title = stringResource(R.string.label_system_organization_code),
+                    value = systemCode,
+                    icon = Icons.Filled.Pin
+                )
+                ItemDivider()
+            }
             DetailRow(
                 title = stringResource(R.string.label_organization_type),
                 value = organization.organization.organizationTypeName.orEmpty(),

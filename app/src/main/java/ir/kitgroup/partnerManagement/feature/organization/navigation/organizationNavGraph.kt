@@ -63,10 +63,7 @@ fun NavGraphBuilder.organizationNavGraph(
                         navController.navigate(
                             Screen.AddOrganization.route
                         )
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f)
+                    }
                 )
             }
         }

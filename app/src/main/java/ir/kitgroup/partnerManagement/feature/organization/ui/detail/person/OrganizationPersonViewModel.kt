@@ -1,6 +1,7 @@
 package ir.kitgroup.partnerManagement.feature.organization.ui.detail.person
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,7 +17,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UiText
 import ir.kitgroup.partnerManagement.core.ui.util.isNetworkError
 import ir.kitgroup.partnerManagement.core.ui.util.isValidIranianMobile
-import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.AddOrganizationPersonRequest
+import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,20 @@ class OrganizationPersonViewModel @Inject constructor(
 ) : ViewModel() {
 
     val organizationId: String? = savedStateHandle["organizationId"]
+
+    fun initForEdit(person: OrganizationPersonEntity) {
+        _formState.value = AddOrganizationPersonUiState(
+            personId = person.orgPersonId,
+            fullName = person.fullName,
+            role = person.role,
+            mobile = person.mobile.orEmpty(),
+            phone = person.phone.orEmpty(),
+            gender = person.gender,
+            description = person.description.orEmpty(),
+            isCommissionEligible = person.isCommissionEligible,
+            typeRelation = person.typeRelation
+        )
+    }
 
     private val _persons = MutableStateFlow<List<OrganizationPersonEntity>>(emptyList())
     val persons: StateFlow<List<OrganizationPersonEntity>> = _persons.asStateFlow()
@@ -128,43 +143,51 @@ class OrganizationPersonViewModel @Inject constructor(
             return
         }
 
-        if (state.role == 0) {
-            _uiEvent.tryEmit(
-                UiEvent.ShowError(
-                    UiText.StringResource(R.string.label_organization_role_required)
-                )
-            )
-            return
-        }
         viewModelScope.launch {
             _formState.update { it.copy(isSaving = true) }
 
             try {
-                val request = AddOrganizationPersonRequest(
+                val isEdit = state.isEditMode
+                val request = OrganizationPersonRequest(
+                    id = state.personId,
                     organizationId = organizationId,
                     fullName = state.fullName.trim(),
                     role = state.role,
                     mobile = state.mobile.trim().ifBlank { null },
                     phone = state.phone.trim().ifBlank { null },
                     gender = state.gender,
+                    statusRelation = 1,
                     description = state.description.trim().ifBlank { null },
-                    isCommissionEligible = state.isCommissionEligible
+                    isCommissionEligible = state.isCommissionEligible,
+                    typeRelation = state.typeRelation
                 )
+                Log.d("requestRelation", request.toString())
 
-                val result = organizationRepository.addOrganizationPerson(request)
+                val result = organizationRepository.createUpdateOrganizationPerson(request)
 
                 result.fold(
                     onSuccess = {
-                        _uiEvent.emit(UiEvent.ShowMessage(UiText.StringResource(R.string.msg_person_created)))
+                        val msgRes = if (isEdit) R.string.msg_person_updated else R.string.msg_person_created
+                        _uiEvent.emit(UiEvent.ShowMessage(UiText.StringResource(msgRes)))
                         resetForm()
                         delay(300)
                         onSuccess()
                     },
                     onFailure = { error ->
                         if (error.isNetworkError()) {
-                            val localUUID = UUID.randomUUID().toString()
+                            val targetId = state.personId ?: UUID.randomUUID().toString()
+                            val syncStatus = if (isEdit) {
+                                val currentItem = _persons.value.find { it.orgPersonId == targetId }
+                                if (currentItem?.syncStatus == SyncStatus.PENDING_INSERT) {
+                                    SyncStatus.PENDING_INSERT
+                                } else {
+                                    SyncStatus.PENDING_UPDATE
+                                }
+                            } else {
+                                SyncStatus.PENDING_INSERT
+                            }
                             val offlineEntity = OrganizationPersonEntity(
-                                orgPersonId = localUUID,
+                                orgPersonId = targetId,
                                 organizationId = organizationId,
                                 fullName = state.fullName.trim(),
                                 role = state.role,
@@ -173,7 +196,8 @@ class OrganizationPersonViewModel @Inject constructor(
                                 gender = state.gender,
                                 description = state.description.trim().ifBlank { null },
                                 isCommissionEligible = state.isCommissionEligible,
-                                syncStatus = SyncStatus.PENDING_INSERT,
+                                typeRelation = state.typeRelation,
+                                syncStatus = syncStatus,
                                 isLocallyModified = true
                             )
                             organizationPersonRepository.saveLocal(offlineEntity)

@@ -15,9 +15,9 @@ data class OrganizationPersonDto(
 
     val mainPersonId: String?,
 
-    val fullName: String?,
+    val fullName: String,
 
-    val role: Int?,
+    val role: Int,
 
     val roleName: String?,
 
@@ -31,7 +31,7 @@ data class OrganizationPersonDto(
 
     val description: String?,
 
-    val isCommissionEligible: Boolean?,
+    val isCommissionEligible: Boolean,
 
     val statusRelation: Int?,
 
@@ -45,6 +45,8 @@ data class OrganizationPersonDto(
 
     val stateCode: Int?,
 
-    val modifiedOn: String?
+    val modifiedOn: String?,
+
+    val typeRelation: Boolean
 
 )

@@ -31,11 +31,13 @@ import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
+import ir.kitgroup.partnerManagement.core.ui.model.OrganizationImageItem
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentContext
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.isDocumentUri
-import ir.kitgroup.partnerManagement.feature.organization.ui.add.ImageDetailInputDialog
+import ir.kitgroup.partnerManagement.core.ui.util.isInternetAvailable
+import ir.kitgroup.partnerManagement.core.ui.components.ImageDetailInputDialog
 
 @Composable
 fun AddEditMeetingScreen(
@@ -234,8 +236,20 @@ fun AddEditMeetingScreen(
             )
             imagePickerLauncher.launch(mimeTypes)
         },
-        onRemoveImageClick = viewModel::onRemoveImage,
-    )
+        onRemoveImageClick = { index, item ->
+            if (item.uploadedFileId.isNullOrBlank()) {
+                // فقط لوکال انتخاب شده
+                viewModel.removeLocalAttachment(index)
+            } else {
+                //  روی سرور ثبت است
+                viewModel.deleteAttachment(
+                    attachmentId = item.uploadedFileId,
+                    isHeader = false,
+                    isOnline = isInternetAvailable(context),
+                    onSuccessCallback = { /* شاید نیاز به نمایش اسنک‌بار موفقیت باشد */ },
+                )
+            }
+        },    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -260,7 +274,7 @@ fun AddEditMeetingContent(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     onAddImageClick: () -> Unit,
-    onRemoveImageClick: (Int) -> Unit,
+    onRemoveImageClick: (Int, OrganizationImageItem) -> Unit,
 
     ) {
     val context = LocalContext.current
@@ -376,16 +390,18 @@ fun AddEditMeetingContent(
                     }
 
                     // اشخاص سازمان (برای بازدید تلفنی یا غیر حضوری)
-                    if (!uiState.isScheduledInPersonVisit) {
+                    if (!uiState.isScheduledInPersonVisit && uiState.organizationPersons.isNotEmpty()) {
                         DropdownSelectorField(
                             value = uiState.organizationPersonName,
                             label = stringResource(R.string.label_organization_person),
                             placeholder = stringResource(R.string.hint_choose_organization_person),
-                            items = uiState.organizationPersons.mapNotNull { it.fullName?.takeIf { f -> f.isNotBlank() } },
+                            // اطمینان از اینکه لیست نام‌ها خالی نیست
+                            items = uiState.organizationPersons.map { it.fullName.orEmpty().ifBlank { "بدون نام" } },
                             isRequired = false,
                             onItemSelected = { name ->
-                                val person =
-                                    uiState.organizationPersons.firstOrNull { it.fullName == name }
+                                val person = uiState.organizationPersons.firstOrNull {
+                                    (it.fullName.orEmpty().ifBlank { "بدون نام" }) == name
+                                }
                                 onPersonSelected(
                                     person?.orgPersonId,
                                     person?.fullName.orEmpty()
@@ -393,7 +409,6 @@ fun AddEditMeetingContent(
                             }
                         )
                     }
-
                     // تاریخ و ساعت واقعی
                     CustomDateTimeFields(
                         label = stringResource(R.string.label_visit_real_date_time),

@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ir.kitgroup.partnerManagement.core.ui.theme.PartnerManagementTheme
-
+import androidx.compose.ui.text.style.TextDirection
 
 @Composable
 fun FilterSection(
@@ -63,7 +63,10 @@ fun FilterSection(
             placeholder = {
                 Text(
                     text = hint,
-                    style = typography.labelMedium,
+                    style = typography.labelMedium.copy(
+                        textAlign = TextAlign.Right,
+                        textDirection = TextDirection.Content
+                    ),
                     color = PartnerManagementTheme.colors.textSecondary,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -80,7 +83,8 @@ fun FilterSection(
             singleLine = true,
             textStyle = typography.labelMedium.copy(
                 color = PartnerManagementTheme.colors.textPrimary,
-                textAlign = TextAlign.End
+                textAlign = TextAlign.Right,
+                textDirection = TextDirection.Content
             ),
             colors = TextFieldDefaults.colors(
                 focusedTextColor = PartnerManagementTheme.colors.textPrimary,

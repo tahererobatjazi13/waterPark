@@ -37,4 +37,9 @@ interface AttachmentFileDao {
     @Query("SELECT * FROM attachments_file WHERE organizationId = :orgId AND meetingId = :meetingId")
     suspend fun getMeetingAttachments(orgId: String, meetingId: String): List<AttachmentFileEntity>
 
+
+    @Query("DELETE FROM attachments_file WHERE attachmentFileId = :attachmentFileId")
+    suspend fun deleteAttachmentById(attachmentFileId: String)
+
+
 }

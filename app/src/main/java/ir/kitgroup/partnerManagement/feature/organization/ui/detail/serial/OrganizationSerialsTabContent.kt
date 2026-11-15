@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.AssignedSerialWithDetail
 import ir.kitgroup.partnerManagement.core.ui.components.EmptyState
+import ir.kitgroup.partnerManagement.core.ui.components.MeetingBadge
 import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
 import ir.kitgroup.partnerManagement.core.ui.components.StatusBadge
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
@@ -48,9 +49,11 @@ import ir.kitgroup.partnerManagement.core.ui.util.ContractOfferStatus
 @Composable
 fun OrganizationSerialsTabContent(
     organizationId: String,
+    isSupervisor: Boolean,
     organizationSerialViewModel: OrganizationSerialViewModel = hiltViewModel(),
     onAddTicketClick: () -> Unit,
     onTicketClick: (AssignedSerialWithDetail) -> Unit,
+    onMeetingClick: (String) -> Unit = {},
 ) {
     var selectedTicketForDetail by remember { mutableStateOf<AssignedSerialWithDetail?>(null) }
     val appColors = LocalPartnerManagementColors.current
@@ -94,7 +97,7 @@ fun OrganizationSerialsTabContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues( bottom = 84.dp),
+                    contentPadding = PaddingValues(bottom = 84.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(serials, key = { it.assignedSerial.serialAssignmentId }) { ticket ->
@@ -103,7 +106,8 @@ fun OrganizationSerialsTabContent(
                             onClick = {
                                 selectedTicketForDetail = ticket
                                 onTicketClick(ticket)
-                            }
+                            },
+                            onMeetingClick = onMeetingClick
                         )
                     }
                 }
@@ -111,23 +115,26 @@ fun OrganizationSerialsTabContent(
         }
 
         // دکمه شناور پایین صفحه
-        ExtendedFloatingActionButton(
-            onClick = onAddTicketClick,
-            containerColor = appColors.success,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(16.dp),
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = {
-                Text(
-                    text = stringResource(R.string.label_contract_offer),
-                    style = typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        )
+        if (isSupervisor) {
+
+            ExtendedFloatingActionButton(
+                onClick = onAddTicketClick,
+                containerColor = appColors.success,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(16.dp),
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = {
+                    Text(
+                        text = stringResource(R.string.label_contract_offer),
+                        style = typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
+        }
     }
 }
 
@@ -135,8 +142,10 @@ fun OrganizationSerialsTabContent(
 fun TicketOfferCard(
     item: AssignedSerialWithDetail,
     onClick: () -> Unit,
+    onMeetingClick: (String) -> Unit = {},
 ) {
     val appColors = LocalPartnerManagementColors.current
+    val meetingId = item.assignedSerial.meetingId
 
     Card(
         onClick = onClick,
@@ -168,6 +177,13 @@ fun TicketOfferCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // نمایش نشان بازدید در صورت وجود meetingId معتبر
+            if (!meetingId.isNullOrBlank() && meetingId != "00000000-0000-0000-0000-000000000000") {
+                Spacer(modifier = Modifier.height(6.dp))
+                MeetingBadge(
+                    onClick = { onMeetingClick(meetingId) }
+                )
+            }
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 10.dp),
                 thickness = 0.6.dp,

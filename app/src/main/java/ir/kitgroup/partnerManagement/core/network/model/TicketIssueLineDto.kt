@@ -12,6 +12,12 @@ data class TicketIssueLineDto(
     @SerializedName("serialNumber")
     val serialNumber: String?,
 
+    @SerializedName("issueType")
+    val issueType: Int?,
+
+    @SerializedName("issueTypeName")
+    val issueTypeName: String?,
+
     @SerializedName("issueNumber")
     val issueNumber: String?,
 

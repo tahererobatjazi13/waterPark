@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.profile.ui
+package ir.kitgroup.partnerManagement.feature.profile.setting
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +13,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.components.CardMenuItem
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
@@ -29,7 +33,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.ThemeMode
 fun SettingsScreen(
     themeMode: ThemeMode,
     onDisplayModeClick: () -> Unit,
-  /*  onClearDataConfirm: () -> Unit,*/
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
     val appColors = LocalPartnerManagementColors.current
@@ -49,7 +53,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // آیتم حالت نمایش (تم)
                 CardMenuItem(
@@ -65,33 +69,36 @@ fun SettingsScreen(
                     onClick = onDisplayModeClick
                 )
 
-              /*  // آیتم پاک‌کردن داده‌ها
+                // آیتم پاک‌کردن داده‌ها
                 CardMenuItem(
-                    icon = android.R.drawable.ic_menu_delete, // آیکون سطل زباله پروژه (مثلاً R.drawable.ic_delete)
-                    title = R.string.label_clear_cache_title, // یا متن مستقیم: "پاک کردن داده‌ها"
-                    subtitle = "حذف تمامی اطلاعات ذخیره‌شده آفلاین",
+                    icon = android.R.drawable.ic_menu_delete,
+                    title = R.string.label_clear_cache_title,
+                    subtitle = "حذف تمامی اطلاعات آفلاین",
                     containerColor = appColors.cardBackground,
                     contentColor = MaterialTheme.colorScheme.error,
                     onClick = { showClearDataDialog = true }
-                )*/
+                )
             }
         }
     }
-/*
+
     // دیالوگ هشدار تأیید حذف داده‌ها
     if (showClearDataDialog) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl
+        ) {
         AlertDialog(
             onDismissRequest = { showClearDataDialog = false },
             title = {
                 Text(
-                    text = "هشدار حذف اطلاعات",
+                    text = stringResource(R.string.label_alarm_delete_information),
                     style = MaterialTheme.typography.titleMedium,
                     color = appColors.textPrimary
                 )
             },
             text = {
                 Text(
-                    text = "با انجام این عملیات، تمامی اطلاعات ذخیره‌شده محلی، تغییرات سینک‌نشده و حافظه موقت برنامه حذف خواهند شد. آیا از انجام این کار اطمینان دارید؟",
+                    text = "با انجام این عملیات، تمامی اطلاعات ذخیره‌شده محلی، تغییرات سینک ‌نشده و حافظه موقت برنامه حذف خواهند شد. آیا از انجام این کار اطمینان دارید؟",
                     style = MaterialTheme.typography.bodyMedium,
                     color = appColors.textSecondary
                 )
@@ -100,11 +107,11 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         showClearDataDialog = false
-                        onClearDataConfirm()
+                        settingsViewModel.clearAllData { }
                     }
                 ) {
                     Text(
-                        text = "تأیید و حذف",
+                        text = stringResource(R.string.label_confirm_delete),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -113,7 +120,7 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showClearDataDialog = false }) {
                     Text(
-                        text = "انصراف",
+                        text = stringResource(R.string.label_cancellation),
                         color = appColors.textPrimary,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -122,36 +129,8 @@ fun SettingsScreen(
             containerColor = appColors.cardBackground,
             shape = RoundedCornerShape(16.dp)
         )
-    }*/
-}
-/*
-
-
-class SettingsRepository @Inject constructor(
-    private val database: AppDatabase,
-    private val mainPreferences: MainPreferences
-) {
-    suspend fun clearAllData() = withContext(Dispatchers.IO) {
-        // ۱. پاکسازی کامل تمام جداول روم
-        database.clearAllTables()
-
-        // ۲. ریست کردن فلگ‌های سینک در Preferences (اختیاری اما توصیه شده)
-        // mainPreferences.clearSyncStatus()
+    }
     }
 }
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
-    private val database: AppDatabase, // یا SettingsRepository
-    // ...
-) : ViewModel() {
 
-    fun clearAllData(onSuccess: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            database.clearAllTables()
-            withContext(Dispatchers.Main) {
-                onSuccess()
-            }
-        }
-    }
-}*/
 

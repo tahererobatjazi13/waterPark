@@ -21,7 +21,7 @@ import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.feature.dashboard.repository.SyncRepository
 import ir.kitgroup.partnerManagement.feature.organization.model.ChangeStatusOrganizationRequest
-import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.AddOrganizationPersonRequest
+import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.CreateOrganizationRequest
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -202,11 +202,11 @@ class OrganizationRepository @Inject constructor(
         }
     }
 
-    suspend fun addOrganizationPerson(request: AddOrganizationPersonRequest): Result<String?> {
+    suspend fun createUpdateOrganizationPerson(request: OrganizationPersonRequest): Result<String?> {
         return ApiRequestExecutor.execute(
             defaultMessage = context.getString(R.string.error_person_create)
         ) {
-            apiService.addOrganizationPerson(request)
+            apiService.createUpdateOrganizationPerson(request)
         }.fold(
             onSuccess = { response ->
                 syncRepository.syncData()

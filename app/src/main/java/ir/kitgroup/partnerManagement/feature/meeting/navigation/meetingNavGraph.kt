@@ -115,7 +115,6 @@ fun NavGraphBuilder.meetingNavGraph(
                     MeetingDetailScreen(
                         meetingId = meetingId.orEmpty(),
                         onEditClick = { id ->
-                            // اصلاح مسیر به AddMeeting که از قبل در همین گراف تعریف شده است
                             navController.navigate(
                                 Screen.AddMeeting.createRoute(id)
                             )
@@ -137,7 +136,14 @@ fun NavGraphBuilder.meetingNavGraph(
                                 )
                             )
                         },
-
+                        onAssignSerialClick = { orgId, meetId ->
+                            navController.navigate(
+                                Screen.AddSerialOffer.createRoute(
+                                    organizationId = orgId,
+                                    meetingId = meetId
+                                )
+                            )
+                        },
                         onLocationClick = { latitude, longitude ->
                             if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0) {
                                 navController.navigate(

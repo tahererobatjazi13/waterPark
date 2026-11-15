@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.organization.ui.detail
+package ir.kitgroup.partnerManagement.feature.attachment
 
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 

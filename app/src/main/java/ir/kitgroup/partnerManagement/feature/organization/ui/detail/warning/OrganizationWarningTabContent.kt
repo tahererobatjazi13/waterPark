@@ -67,8 +67,7 @@ import ir.kitgroup.partnerManagement.core.ui.theme.PartnerManagementTheme
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Assignment
+import ir.kitgroup.partnerManagement.core.ui.components.MeetingBadge
 
 @Composable
 fun OrganizationWarningTabContent(
@@ -80,7 +79,6 @@ fun OrganizationWarningTabContent(
     onWarningSuccess: () -> Unit = {},
     onDeleteWarningClick: (WarningWithDetail) -> Unit = {},
     onMeetingClick: (String) -> Unit = {},
-    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val appColors = LocalPartnerManagementColors.current
@@ -110,7 +108,7 @@ fun OrganizationWarningTabContent(
     }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackBarHostState) },
         floatingActionButton = {
@@ -143,7 +141,6 @@ fun OrganizationWarningTabContent(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            // هدر تمیز فقط با تایتل تب
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -262,7 +259,6 @@ private fun OrganizationWarningCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // ردیف عنوان تذکر، امتیاز و آیکون
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -304,10 +300,10 @@ private fun OrganizationWarningCard(
             }
             if (!meetingId.isNullOrBlank() && meetingId != "00000000-0000-0000-0000-000000000000") {
                 MeetingBadge(
-                    onClick = { onMeetingClick(meetingId!!) }
+                    onClick = { onMeetingClick(meetingId) }
                 )
             }
-            // باکس متن توضیحات (در صورت وجود)
+            // باکس توضیحات
             warning.warning.description?.takeIf { it.isNotBlank() }?.let { description ->
                 Row(
                     modifier = Modifier
@@ -336,7 +332,7 @@ private fun OrganizationWarningCard(
                 }
             }
 
-            // اطلاعات پایین کارت: ثبت‌کننده، تاریخ و دکمه‌های عملیاتی
+            // ثبت‌کننده، تاریخ و دکمه‌های عملیاتی
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -406,7 +402,7 @@ private fun OrganizationWarningCard(
                 }
             }
 
-            // بنر وضعیت سینک در حالت آفلاین
+            //  وضعیت سینک در حالت آفلاین
             if (isPendingSync) {
                 Spacer(modifier = Modifier.height(2.dp))
                 OfflinePendingFooterBanner()
@@ -470,39 +466,3 @@ private fun WarningScoreChip(
     }
 }
 
-
-@Composable
-fun MeetingBadge(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = colors.primary.copy(alpha = 0.08f),
-        border = BorderStroke(0.6.dp, colors.primary.copy(alpha = 0.25f)),
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Assignment,
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(13.dp)
-            )
-            Text(
-                text = "ثبت‌شده در گزارش بازدید (مشاهده)",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Medium,
-                color = colors.primary
-            )
-        }
-    }
-}

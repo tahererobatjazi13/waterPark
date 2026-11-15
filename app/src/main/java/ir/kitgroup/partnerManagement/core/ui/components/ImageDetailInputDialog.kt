@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.organization.ui.add
+package ir.kitgroup.partnerManagement.core.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,10 +11,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import ir.kitgroup.partnerManagement.R
-import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
-import ir.kitgroup.partnerManagement.core.ui.components.CustomDescriptionField
-import ir.kitgroup.partnerManagement.core.ui.components.CustomOutlinedButton
-import ir.kitgroup.partnerManagement.core.ui.components.DropdownSelectorField
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 
 @Composable

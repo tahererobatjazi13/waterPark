@@ -1,8 +1,10 @@
 package ir.kitgroup.partnerManagement.feature.dashboard.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedStandDao
@@ -20,7 +22,9 @@ import ir.kitgroup.partnerManagement.core.database.model.MeetingWithDetail
 import ir.kitgroup.partnerManagement.core.repository.MeetingRepository
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.core.ui.util.execute
+import ir.kitgroup.partnerManagement.core.ui.util.jalaliToGregorian
 import ir.kitgroup.partnerManagement.core.usecase.CheckCanAddContractUseCase
 import ir.kitgroup.partnerManagement.core.usecase.CheckCanAddMeetingUseCase
 import ir.kitgroup.partnerManagement.core.usecase.CheckCanAddOfferUseCase
@@ -31,9 +35,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
@@ -43,6 +49,7 @@ import javax.inject.Inject
 class DashboardViewModel @Inject constructor(
     organizationDao: OrganizationDao,
     organizationPersonDao: OrganizationPersonDao,
+    @ApplicationContext private val context: Context,
     contractDao: ContractDao,
     warningDao: WarningDao,
     meetingDao: MeetingDao,
@@ -53,6 +60,7 @@ class DashboardViewModel @Inject constructor(
     meetingChangeStatusDao: MeetingChangeStatusDao,
     private val syncRepository: SyncRepository,
     meetingRepository: MeetingRepository,
+    private val mainPreferences: MainPreferences,
     statisticDao: StatisticDao,
     private val checkCanAddOrganizationUseCase: CheckCanAddOrganizationUseCase,
     private val checkCanAddContractUseCase: CheckCanAddContractUseCase,
@@ -185,4 +193,91 @@ class DashboardViewModel @Inject constructor(
             }
         }
     }
+
+    // اضافه کردن State اختصاصی گزارش بازه زمانی
+    private val _uiState = MutableStateFlow(DashboardUiState())
+    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+
+    private var hasLoadedOnce = false
+
+    fun ensureReportLoaded(
+        isOnline: Boolean,
+        fromDate: String,
+        toDate: String
+    ) {
+        if (hasLoadedOnce && _uiState.value.reportData != null) return
+        fetchDashboardReport(isOnline, fromDate, toDate)
+    }
+
+    fun retry(
+        isOnline: Boolean,
+        fromDate: String,
+        toDate: String
+    ) {
+        fetchDashboardReport(isOnline, fromDate, toDate)
+    }
+
+    fun fetchDashboardReport(
+        isOnline: Boolean,
+        fromDate: String,
+        toDate: String
+    ) {
+        viewModelScope.launch {
+            if (!isOnline) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = context.getString(R.string.error_network_internet)
+                    )
+                }
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null)
+            }
+
+            try {
+                val centerId = mainPreferences.getCenterId()
+                val visitorId = mainPreferences.getVisitorId()
+                val roleCode = mainPreferences.getRoleCode()
+
+                syncRepository.getDashboardReport(
+                    centerId = centerId,
+                    visitorId = visitorId,
+                    roleCode = roleCode,
+                    fromDate = jalaliToGregorian(fromDate).toString(),
+                    toDate = jalaliToGregorian(toDate).toString()
+                )
+                    .onSuccess { statisticDto ->
+                        hasLoadedOnce = true
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                reportData = statisticDto,
+                                errorMessage = null
+                            )
+                        }
+                    }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = error.localizedMessage
+                                    ?: context.getString(R.string.msg_server_error)
+                            )
+                        }
+                    }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.localizedMessage
+                            ?: context.getString(R.string.msg_server_error)
+                    )
+                }
+            }
+        }
+    }
+
 }

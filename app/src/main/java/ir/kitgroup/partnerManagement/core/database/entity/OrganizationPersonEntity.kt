@@ -23,9 +23,9 @@ data class OrganizationPersonEntity(
 
     val mainPersonId: String? = null,
 
-    val fullName: String? = null,
+    val fullName: String,
 
-    val role: Int? = null,
+    val role: Int,
 
     val roleName: String? = null,
 
@@ -39,9 +39,9 @@ data class OrganizationPersonEntity(
 
     val description: String? = null,
 
-    val isCommissionEligible: Boolean? = null,
+    val isCommissionEligible: Boolean = false,
 
-    val statusRelation: Int? = null, //      فعال=1 ، قطع همکاری با سازمان=2
+    val statusRelation: Int? = null, //   فعال=1 ، قطع همکاری با سازمان=2
 
     val statusRelationName: String? = null,
 
@@ -55,6 +55,7 @@ data class OrganizationPersonEntity(
 
     val modifiedOn: String? = null,
 
+    val typeRelation: Boolean,
     // فیلدهای کنترل سینک
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
 

@@ -10,6 +10,7 @@ sealed class Screen(val route: String) {
     data object ThemeMode : Screen("themeMode")
     data object CenterInfo : Screen("center_info")
 
+    data object DashboardReportFilter : Screen("dashboard_report_filter")
 
     // Organization
     data object AddOrganization : Screen("add_organization")
@@ -193,16 +194,34 @@ sealed class Screen(val route: String) {
     }
 
 
+    data object AddSerialOffer : Screen(
+        "add_serialOffer?organizationId={organizationId}&meetingId={meetingId}"
+    ) {
+        const val BASE_ROUTE = "add_serialOffer"
+        const val ORGANIZATION_ID_ARGUMENT = "organizationId"
+        const val MEETING_ID_ARGUMENT = "meetingId"
 
-    data object AddSerialOffer : Screen("add_serialOffer?organizationId={organizationId}") {
-        fun createRoute(organizationId: String? = null): String {
-            return if (!organizationId.isNullOrBlank()) {
-                "add_serialOffer?organizationId=$organizationId"
+        fun createRoute(
+            organizationId: String? = null,
+            meetingId: String? = null
+        ): String {
+            val params = buildList {
+                if (!organizationId.isNullOrBlank()) {
+                    add("$ORGANIZATION_ID_ARGUMENT=$organizationId")
+                }
+                if (!meetingId.isNullOrBlank()) {
+                    add("$MEETING_ID_ARGUMENT=$meetingId")
+                }
+            }
+
+            return if (params.isEmpty()) {
+                BASE_ROUTE
             } else {
-                "add_serialOffer"
+                "$BASE_ROUTE?${params.joinToString("&")}"
             }
         }
     }
+
 
     data object EditSerialOffer : Screen("edit_serialOffer/{serialId}") {
         fun createRoute(serialId: String): String =

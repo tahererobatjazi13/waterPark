@@ -22,6 +22,8 @@ data class OrganizationDto(
 
     val code: String?,
 
+    val orgCode: String?,
+
     val nationalId: String?,
 
     val organizationType: Int?,

@@ -166,6 +166,9 @@ class MainPreferences @Inject constructor(
     suspend fun getVisitorId(): String {
         return userPrefs.data.map { it[KEY_VISITOR_ID].orEmpty() }.first()
     }
+    suspend fun getCenterId(): String {
+        return userPrefs.data.map { it[KEY_CENTER_ID].orEmpty() }.first()
+    }
 
     suspend fun getSystemUserId(): String {
         return userPrefs.data.map { it[KEY_SYSTEM_USER_ID].orEmpty() }.first()
@@ -196,6 +199,11 @@ class MainPreferences @Inject constructor(
         }
     }
 
+    suspend fun markDeleteSyncCompleted() {
+        settingsPrefs.edit { prefs ->
+            prefs[KEY_FIRST_SYNC] = true
+        }
+    }
     // ریست کردن به true هنگام خروج از حساب (Logout)
     suspend fun resetFirstSyncFlag() {
         settingsPrefs.edit { prefs ->

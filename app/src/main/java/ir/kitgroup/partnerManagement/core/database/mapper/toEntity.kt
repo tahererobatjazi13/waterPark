@@ -22,7 +22,6 @@ import ir.kitgroup.partnerManagement.core.database.entity.OrganizationChangeStat
 import ir.kitgroup.partnerManagement.core.database.entity.StatisticEntity
 import ir.kitgroup.partnerManagement.core.database.entity.VisitSubjectEntity
 import ir.kitgroup.partnerManagement.core.database.entity.VisitorEntity
-import ir.kitgroup.partnerManagement.core.database.entity.VisitorOrganizationEntity
 import ir.kitgroup.partnerManagement.core.network.model.StandTypeDto
 import ir.kitgroup.partnerManagement.core.network.model.CityDto
 import ir.kitgroup.partnerManagement.core.network.model.ContractDto
@@ -37,7 +36,6 @@ import ir.kitgroup.partnerManagement.core.network.model.RegionDto
 import ir.kitgroup.partnerManagement.core.network.model.AssignedStandDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitSubjectDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitorDto
-import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
 import ir.kitgroup.partnerManagement.core.database.entity.WarningEntity
 import ir.kitgroup.partnerManagement.core.network.model.AssignStandChangeStatusDto
 import ir.kitgroup.partnerManagement.core.network.model.AssignedSerialDto
@@ -169,6 +167,7 @@ fun OrganizationDto.toEntity(): OrganizationEntity {
         name = this.name,
         ownerName = this.ownerName,
         code = this.code,
+        orgCode = this.orgCode,
         nationalId = this.nationalId,
         organizationType = this.organizationType ?: 0,
         organizationTypeName = this.organizationTypeName,
@@ -221,7 +220,6 @@ fun OrganizationDto.toEntity(): OrganizationEntity {
 
 fun OrganizationEntity.toPendingDto(): OrganizationDto {
     return OrganizationDto(
-        // اگر سرور آیدی پر بود از آن، در غیر این صورت از organizationId لوکال (GUID) استفاده شود
         organizationId = this.serverId ?: this.organizationId,
         serverId = this.serverId,
         activeVisitorId = this.activeVisitorId,
@@ -229,6 +227,7 @@ fun OrganizationEntity.toPendingDto(): OrganizationDto {
         name = this.name,
         ownerName = this.ownerName,
         code = this.code,
+        orgCode = this.orgCode,
         nationalId = this.nationalId,
         organizationType = this.organizationType ?: 0,
         organizationTypeName = this.organizationTypeName,
@@ -310,6 +309,7 @@ fun OrganizationPersonDto.toEntity(): OrganizationPersonEntity {
         beforeDate = this.beforeDate,
         stateCode = this.stateCode,
         modifiedOn = this.modifiedOn,
+        typeRelation = this.typeRelation,
         syncStatus = SyncStatus.SYNCED,
         isLocallyModified = false
     )
@@ -337,7 +337,8 @@ fun OrganizationPersonEntity.toPendingDto(): OrganizationPersonDto {
         beforeRemain = this.beforeRemain,
         beforeDate = this.beforeDate,
         stateCode = this.stateCode,
-        modifiedOn = this.modifiedOn
+        modifiedOn = this.modifiedOn,
+        typeRelation = this.typeRelation
     )
 }
 
@@ -360,27 +361,6 @@ fun WarningDto.toEntity(): WarningEntity {
         modifiedOn = modifiedOn,
         syncStatus = SyncStatus.SYNCED,
         isLocallyModified = false
-    )
-}
-
-
-fun WarningEntity.toPendingDto(): WarningDto {
-    return WarningDto(
-        warningId = if (this.syncStatus == SyncStatus.PENDING_INSERT) null else (this.serverId
-            ?: this.warningId),
-        serverId = null,
-        organizationId = this.organizationId,
-        organizationName = this.organizationName,
-        meetingId = this.meetingId,
-        visitorId = this.visitorId,
-        visitorName = this.visitorName,
-        warningTypeId = this.warningTypeId,
-        warningTypeName = this.warningTypeName,
-        score = this.score ?: 0,
-        description = this.description,
-        warningDate = this.warningDate,
-        stateCode = this.stateCode ?: 0,
-        modifiedOn = this.modifiedOn
     )
 }
 
@@ -523,21 +503,6 @@ fun VisitorDto.toEntity(): VisitorEntity {
         workType = workType,
         workTypeName = workTypeName,
         stateCode = stateCode
-    )
-}
-
-
-fun VisitorOrganizationDto.toEntity(): VisitorOrganizationEntity {
-    return VisitorOrganizationEntity(
-        visitorOrganizationId = orgVisitorId,
-        visitorId = visitorId,
-        organizationId = organizationId,
-        statusRelation = statusRelation,
-        statusRelationName = statusRelationName,
-        dateStart = dateStart,
-        dateEnd = dateEnd,
-        name = name,
-        status = status
     )
 }
 
@@ -695,9 +660,16 @@ fun StatisticDto.toEntity(): StatisticEntity {
         totalAssignedStands = this.totalAssignedStands,
         totalAssignedSerials = this.totalAssignedSerials,
         activeContractsCount = this.activeContractsCount,
-        totalWarningsRegistered = this.totalWarningsRegistered
+        totalWarningsRegistered = this.totalWarningsRegistered,
+        totalActiveOrg = this.totalActiveOrg,
+        totalInactiveOrg = this.totalInactiveOrg,
+        totalWarningOrg = this.totalWarningOrg,
+        totalOrangeOrg = this.totalOrangeOrg,
+        totalUsingSerials = this.totalUsingSerials,
+        totalCanceledSerials = this.totalCanceledSerials
     )
-
-
 }
+
+
+
 

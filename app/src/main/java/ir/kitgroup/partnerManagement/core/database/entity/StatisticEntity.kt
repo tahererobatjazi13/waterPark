@@ -14,5 +14,11 @@ data class StatisticEntity(
     val totalAssignedStands: Int?,
     val totalAssignedSerials: Int?,
     val activeContractsCount: Int?,
-    val totalWarningsRegistered: Int?
+    val totalWarningsRegistered: Int?,
+    val totalActiveOrg: Int?,
+    val totalInactiveOrg: Int?,
+    val totalWarningOrg: Int?,
+    val totalOrangeOrg: Int?,
+    val totalUsingSerials: Int?,
+    val totalCanceledSerials: Int?
 )

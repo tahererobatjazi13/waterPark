@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.organization.ui.detail
+package ir.kitgroup.partnerManagement.feature.organization.ui.detail.general
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -281,7 +281,7 @@ private fun BasicGeneralSection(
 
                     TextButton(
                         onClick = {
-                          //  showSerialsDetailSheet = true
+                        showSerialsDetailSheet = true
                         },
                         contentPadding = PaddingValues(
                             horizontal = 10.dp,
@@ -343,7 +343,7 @@ private fun BasicGeneralSection(
         // =========================
         // Serial details
         // =========================
-       /* if (showSerialsDetailSheet) {
+      if (showSerialsDetailSheet) {
             SerialsDetailBottomSheet(
                 totalAssigned = assignedSerials,
                 issuedCount = issuedSerials,
@@ -354,7 +354,7 @@ private fun BasicGeneralSection(
                     showSerialsDetailSheet = false
                 }
             )
-        }*/
+        }
     }
 }
 
@@ -473,14 +473,14 @@ fun StatMetricCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(accentColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -488,11 +488,11 @@ fun StatMetricCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -500,9 +500,11 @@ fun StatMetricCard(
             ) {
                 Text(
                     text = title,
-                    style = typography.labelMedium,
+                    style = typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    maxLines = 2,
+                    minLines = 2,
+                    lineHeight = typography.labelSmall.fontSize * 1.25f
                 )
 
                 Spacer(Modifier.height(2.dp))
@@ -513,18 +515,19 @@ fun StatMetricCard(
                 ) {
                     Text(
                         text = "$count",
-                        style = typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        style = typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = accentColor
                     )
                     Text(
                         text = unit,
                         style = typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 3.dp)
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
                 }
             }
         }
     }
 }
+
 

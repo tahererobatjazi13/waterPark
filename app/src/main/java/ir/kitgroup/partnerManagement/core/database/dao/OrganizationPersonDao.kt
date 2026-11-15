@@ -29,6 +29,7 @@ interface OrganizationPersonDao {
         SELECT *
         FROM organization_persons
         WHERE organizationId = :organizationId
+          AND statusRelation = 1 ||statusRelation = 0 
         ORDER BY fullName
         """
     )

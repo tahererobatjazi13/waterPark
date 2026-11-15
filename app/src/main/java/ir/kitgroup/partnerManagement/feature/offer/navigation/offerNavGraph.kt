@@ -398,12 +398,12 @@ fun NavGraphBuilder.offerNavGraph(navController: NavController) {
             )
 
             AssignedSerialDetailScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
                 onEditClick = { serialId ->
                     navController.navigate(Screen.EditSerialOffer.createRoute(serialId = serialId))
-                }
+                },
+                onStatusChangeSuccess = {
+                    navController.popBackStack()
+                },
             )
         }
     }

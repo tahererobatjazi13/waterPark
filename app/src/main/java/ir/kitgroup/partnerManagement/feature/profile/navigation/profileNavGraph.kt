@@ -24,7 +24,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.ThemeMode
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
 import ir.kitgroup.partnerManagement.feature.profile.ui.CenterInfoScreen
 import ir.kitgroup.partnerManagement.feature.profile.ui.ProfileScreen
-import ir.kitgroup.partnerManagement.feature.profile.ui.SettingsScreen
+import ir.kitgroup.partnerManagement.feature.profile.setting.SettingsScreen
 import ir.kitgroup.partnerManagement.feature.profile.ui.ThemeModeScreen
 import ir.kitgroup.partnerManagement.navigation.Screen
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader

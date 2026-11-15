@@ -3,6 +3,7 @@ package ir.kitgroup.partnerManagement.core.network.apiService
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import ir.kitgroup.partnerManagement.core.network.model.ModelResponse
+import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.network.model.TicketIssueLineDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
 import ir.kitgroup.partnerManagement.feature.contract.model.ContractRequest
@@ -19,7 +20,7 @@ import ir.kitgroup.partnerManagement.feature.offer.model.OfferPlanRequest
 import ir.kitgroup.partnerManagement.feature.offer.model.SerialOfferRequest
 import ir.kitgroup.partnerManagement.feature.organization.model.ChangeStatusOrganizationRequest
 import ir.kitgroup.partnerManagement.feature.organization.model.CreateOrganizationWarningRequest
-import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.AddOrganizationPersonRequest
+import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.CreateOrganizationRequest
 import ir.kitgroup.partnerManagement.feature.stand.model.ChangeAssignStandStatusRequest
 import ir.kitgroup.partnerManagement.feature.stand.model.CreateAssignStandRequest
@@ -58,6 +59,16 @@ interface ApiService {
         @Query("userId") userId: String
     ): ConfirmLastSyncResponse
 
+
+    @GET("api/Sync/dashboard-Get")
+    suspend fun getDashboardReport(
+        @Query("centerId") centerId: String?,
+        @Query("visitorId") visitorId: String?,
+        @Query("roleCode") roleCode: Int,
+        @Query("fromDate") fromDate: String,
+        @Query("toDate") toDate: String
+    ): Response<StatisticDto>
+
     // Organizations
     @POST("api/Organizations/create")
     suspend fun createOrganization(
@@ -75,8 +86,8 @@ interface ApiService {
     ): Response<ModelResponse>
 
     @POST("api/Organizations/persons")
-    suspend fun addOrganizationPerson(
-        @Body request: AddOrganizationPersonRequest
+    suspend fun createUpdateOrganizationPerson(
+        @Body request: OrganizationPersonRequest
     ): Response<ModelResponse>
 
     @POST("api/Organizations/Createcontracts")
@@ -182,12 +193,11 @@ interface ApiService {
         @Body request: SerialOfferRequest
     ): Response<ModelResponse>
 
-    @PATCH("api/promotion-ticket/change-status/{id}/status")
+    @PATCH("api/promotion-ticket/changeStatus/{id}/status")
     suspend fun serialOfferChangeStatus(
         @Path("id") id: String,
-        @Query("status") status: String
+        @Query("status") status: Int
     ): Response<ModelResponse>
-
 
     @Multipart
     @POST("api/OrgAttachmentFiles/upload")
@@ -210,6 +220,11 @@ interface ApiService {
     suspend fun getOrganizationAttachments(
         @Path("id") organizationId: String
     ): Response<List<AttachmentFileDto>>
+
+    @DELETE("api/OrgAttachmentFiles/delete/{id}")
+    suspend fun deleteAttachmentFiles(
+        @Path("id") attachmentFileId: String
+    ): Response<ModelResponse>
 
 
 }

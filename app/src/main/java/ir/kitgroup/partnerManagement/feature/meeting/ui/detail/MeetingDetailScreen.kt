@@ -1,5 +1,6 @@
 package ir.kitgroup.partnerManagement.feature.meeting.ui.detail
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -25,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
@@ -49,6 +49,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.WarningAmber
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.warning.AddEditOrganizationWarningDialog
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.warning.OrganizationWarningViewModel
@@ -60,7 +61,7 @@ fun MeetingDetailScreen(
     onOrganizationClick: (String) -> Unit = {},
     onLocationClick: (latitude: Double, longitude: Double) -> Unit = { _, _ -> },
     onAssignStandClick: (organizationId: String, meetingId: String) -> Unit = { _, _ -> },
-    modifier: Modifier = Modifier,
+    onAssignSerialClick: (organizationId: String, meetingId: String) -> Unit = { _, _ -> },
     onStatusChangeSuccess: () -> Unit,
     viewModel: MeetingDetailViewModel = hiltViewModel(),
     organizationWarningViewModel: OrganizationWarningViewModel = hiltViewModel()
@@ -72,9 +73,10 @@ fun MeetingDetailScreen(
     var showWarningDialog by rememberSaveable { mutableStateOf(false) }
     val uiState by organizationWarningViewModel.uiState.collectAsStateWithLifecycle()
 
-    var showStatusDialog by rememberSaveable { mutableStateOf(false) }
+    var showStatusChangeDialog by rememberSaveable { mutableStateOf(false) }
     val uiStateChange by viewModel.uiStateChange.collectAsStateWithLifecycle()
     val snackBarHostState = remember { SnackbarHostState() }
+    val activeContractId by viewModel.activeContractId.collectAsStateWithLifecycle()
 
     val detailUiState by viewModel.uiState.collectAsStateWithLifecycle()
     val baseUrl by viewModel.baseUrlFlow.collectAsStateWithLifecycle()
@@ -104,11 +106,10 @@ fun MeetingDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackBarHostState) },
         bottomBar = {
-            // نمایش BottomBar تنها در صورت وجود داده
             if (currentMeeting != null) {
                 DualActionButtonBottomBar(
                     primaryText = stringResource(R.string.label_edit_visit),
-                    secondaryText = stringResource(R.string.label_determination_status),
+                    secondaryText = stringResource(R.string.label_change_status),
                     primaryIcon = Icons.Outlined.Edit,
                     secondaryIcon = Icons.Outlined.Cancel,
                     secondaryVariant = SecondaryButtonVariant.FILLED,
@@ -116,7 +117,7 @@ fun MeetingDetailScreen(
                     onPrimaryClick = { onEditClick(currentMeeting.meeting.meetingId) },
                     onSecondaryClick = {
                         if (!uiStateChange.isChangeStatus) {
-                            showStatusDialog = true
+                            showStatusChangeDialog = true
                         }
                     }
                 )
@@ -127,7 +128,7 @@ fun MeetingDetailScreen(
     ) { innerPadding ->
 
         Surface(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(
                     top = innerPadding.calculateTopPadding(),
@@ -170,7 +171,27 @@ fun MeetingDetailScreen(
                                 targetMeetingId = currentMeeting.meeting.meetingId
                             )
                             showWarningDialog = true
+                        },
+                        onAssignSerial = {
+                            val hasActiveContract = !activeContractId.isNullOrBlank() &&
+                                    activeContractId != "00000000-0000-0000-0000-000000000000"
+
+                            if (hasActiveContract) {
+                                currentMeeting.meeting.organizationId?.let { orgId ->
+                                    onAssignSerialClick(
+                                        orgId,
+                                        currentMeeting.meeting.meetingId
+                                    )
+                                }
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.error_organization_no_active_contract),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
+
                     )
                     Spacer(Modifier.height(12.dp))
 
@@ -180,7 +201,12 @@ fun MeetingDetailScreen(
                         attachments = detailUiState.attachments,
                         baseUrl = baseUrl,
                         onDownloadAttachment = { attachmentId, fileExtension ->
-                            viewModel.downloadAttachmentManually(attachmentId, fileExtension)
+                            viewModel.downloadAttachmentManually(
+                                attachmentId = attachmentId,
+                                fileExtension = fileExtension,
+                                organizationId = currentMeeting.meeting.organizationId!!,
+                                meetingId = currentMeeting.meeting.meetingId
+                            )
                         }
                     )
                     val lat = currentMeeting.meeting.latitude
@@ -242,22 +268,23 @@ fun MeetingDetailScreen(
         }
     }
 
-    if (showStatusDialog && currentMeeting != null) {
-        val initialStatus =
-            MeetingStatus.fromId(currentMeeting.meeting.status)
-        ChangeMeetingStatusDialog(
+    if (showStatusChangeDialog && currentMeeting != null) {
+        val initialStatus = MeetingStatus.fromId(currentMeeting.meeting.status)
+
+        ChangeStatusDialog(
+            title = stringResource(R.string.label_determination_status_meeting),
             initialStatus = initialStatus,
+            entries = MeetingStatus.entries,
+            itemTitle = { context.getString(it.titleRes) },
             isSubmitting = uiStateChange.isChangeStatus,
-            onDismiss = { if (!uiStateChange.isChangeStatus) showStatusDialog = false },
-            onConfirm = { newStatusId ->
+            onDismiss = { if (!uiStateChange.isChangeStatus) showStatusChangeDialog = false },
+            onConfirm = { newStatus ->
                 viewModel.changeStatusMeeting(
                     meetingId = currentMeeting.meeting.meetingId,
-                    newStatus = newStatusId.id,
-                    onErrorCallback = {
-                        showStatusDialog = false
-                    },
+                    newStatusId = newStatus.id,
+                    onErrorCallback = { showStatusChangeDialog = false },
                     onSuccessCallback = {
-                        showStatusDialog = false
+                        showStatusChangeDialog = false
                         onStatusChangeSuccess()
                     }
                 )
@@ -266,85 +293,6 @@ fun MeetingDetailScreen(
     }
 }
 
-/**
- * دیالوگ انتخاب وضعیت جدید بازدید
- */
-@Composable
-fun ChangeMeetingStatusDialog(
-    initialStatus: MeetingStatus,
-    isSubmitting: Boolean = false,
-    onDismiss: () -> Unit,
-    onConfirm: (MeetingStatus) -> Unit
-) {
-    var selectedStatus by rememberSaveable { mutableStateOf(initialStatus) }
-    val statusEntries = remember { MeetingStatus.entries }
-    val statusTitles = statusEntries.map { stringResource(it.titleRes) }
-
-    Dialog(
-        onDismissRequest = {
-            if (!isSubmitting) onDismiss()
-        }
-    ) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = "تعیین وضعیت بازدید",
-                    style = typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                DropdownSelectorField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = stringResource(selectedStatus.titleRes),
-                    label = stringResource(R.string.label_status),
-                    placeholder = "",
-                    items = statusTitles,
-                    isRequired = true,
-                    onItemSelected = { selectedTitle ->
-                        val index = statusTitles.indexOf(selectedTitle)
-                        if (index >= 0) {
-                            selectedStatus = statusEntries[index]
-                        }
-                    }
-                )
-
-                if (isSubmitting) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CustomButton(
-                        text = stringResource(R.string.label_registration),
-                        enabled = !isSubmitting,
-                        onClick = { onConfirm(selectedStatus) },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    CustomOutlinedButton(
-                        text = stringResource(R.string.label_cancel),
-                        enabled = !isSubmitting,
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun OrganizationInfoCard(
@@ -451,7 +399,7 @@ private fun VisitorInfoCard(
                 HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
 
                 InfoRow(
-                    label = stringResource(R.string.label_organization_person) + ":",
+                    label = stringResource(R.string.label_organization_person),
                     value = item.meeting.organizationPersonName,
                     icon = Icons.Default.Badge
                 )
@@ -641,6 +589,7 @@ private fun MeetingLocationCard(
 fun MeetingQuickActionsCard(
     onAddWarning: () -> Unit,
     onAssignStand: () -> Unit,
+    onAssignSerial: () -> Unit, // اضافه شده برای تخصیص سریال
     modifier: Modifier = Modifier
 ) {
     val appColors = LocalPartnerManagementColors.current
@@ -669,8 +618,8 @@ fun MeetingQuickActionsCard(
                         .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
                 )
                 Text(
-                    text = "عملیات برای این بازدید",
-                    style = typography.titleSmall,
+                    text = stringResource(R.string.label_operation_for_this_visit),
+                    style = typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -681,11 +630,9 @@ fun MeetingQuickActionsCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-
-
                 // تخصیص استند
                 ActionItemButton(
-                    title = "تخصیص استند",
+                    title = stringResource(R.string.label_assign_stand),
                     icon = Icons.Outlined.Campaign,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -693,9 +640,19 @@ fun MeetingQuickActionsCard(
                     modifier = Modifier.weight(1f)
                 )
 
+                // تخصیص سریال (دکمه جدید)
+                ActionItemButton(
+                    title = stringResource(R.string.label_assign_serial_offer),
+                    icon = Icons.Outlined.QrCode, // یا آیکون دلخواه دیگر مثل Serial / ConfirmationNumber
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    onClick = onAssignSerial,
+                    modifier = Modifier.weight(1f)
+                )
+
                 // ثبت تذکر
                 ActionItemButton(
-                    title = "ثبت تذکر",
+                    title = stringResource(R.string.label_register_warning),
                     icon = Icons.Outlined.WarningAmber,
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,

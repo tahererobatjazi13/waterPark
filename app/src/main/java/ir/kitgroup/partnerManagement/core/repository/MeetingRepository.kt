@@ -121,7 +121,7 @@ class MeetingRepository @Inject constructor(
         )
     }
 
-    suspend fun saveMeetingStatusChange(
+    suspend fun savOfflineMeetingStatusChange(
         meetingId: String,
         status: Int,
         visitRealDate: String,
@@ -138,6 +138,11 @@ class MeetingRepository @Inject constructor(
                 latitude = latitude,
                 longitude = longitude,
                 description = description)
+        )
+        meetingDao.updateSyncStatus(
+            meetingId = meetingId,
+            status = SyncStatus.PENDING_INSERT,
+            isLocallyModified = true
         )
     }
 }

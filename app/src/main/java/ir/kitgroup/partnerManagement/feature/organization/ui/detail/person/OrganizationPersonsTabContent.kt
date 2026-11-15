@@ -3,6 +3,7 @@ package ir.kitgroup.partnerManagement.feature.organization.ui.detail.person
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,12 +31,14 @@ import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Wc
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
@@ -74,6 +77,7 @@ import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.PersonGenderType
 import ir.kitgroup.partnerManagement.core.ui.util.PersonOrganizationRole
 import ir.kitgroup.partnerManagement.core.ui.util.PersonOrganizationStatus
+import ir.kitgroup.partnerManagement.core.ui.util.SecondaryButtonVariant
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 
@@ -102,6 +106,7 @@ fun OrganizationPersonsTabContent(
                     Toast.makeText(context, event.message.asString(context), Toast.LENGTH_SHORT)
                         .show()
                 }
+
                 is UiEvent.ShowError -> {
                     Toast.makeText(context, event.error.asString(context), Toast.LENGTH_LONG).show()
                 }
@@ -143,7 +148,7 @@ fun OrganizationPersonsTabContent(
                         .fillMaxWidth()
                         .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 84.dp) // فضای کافی جهت جلوگیری از پوشیده شدن آخرین آیتم زیر FAB
+                    contentPadding = PaddingValues(bottom = 84.dp)
                 ) {
                     itemsIndexed(
                         items = persons,
@@ -152,8 +157,13 @@ fun OrganizationPersonsTabContent(
                         PersonOrganizationCard(
                             index = index,
                             person = person,
+                            onEditClick = { selectedPerson ->
+                                viewModel.initForEdit(selectedPerson)
+                                showAddPersonSheet = true
+                            },
                             onPhoneClick = onPhoneClick
                         )
+
                     }
                 }
             }
@@ -247,7 +257,10 @@ private fun AddPersonBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.label_add_related_person),
+                    text = stringResource(
+                        if (formState.isEditMode) R.string.label_edit_related_person
+                        else R.string.label_add_related_person
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = appColors.textPrimary
@@ -346,18 +359,21 @@ private fun AddPersonBottomSheet(
             DualActionButtonBottomBar(
                 onPrimaryClick = onSave,
                 onSecondaryClick = onDismiss,
-                primaryText = stringResource(R.string.label_add_person),
-                secondaryText = stringResource(R.string.label_cancel),
+                primaryText = stringResource(
+                    if (formState.isEditMode) R.string.label_edit
+                    else R.string.label_add_person
+                ), secondaryText = stringResource(R.string.label_cancel),
                 primaryIcon = null,
                 secondaryIcon = null,
                 isPrimaryLoading = formState.isSaving,
                 isSecondaryLoading = false,
+                secondaryVariant = SecondaryButtonVariant.FILLED,
                 isPrimaryEnabled = formState.isFormValid,
                 isSecondaryEnabled = !formState.isSaving,
                 containerColor = appColors.screenBackground,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(35.dp))
         }
     }
 }
@@ -380,6 +396,7 @@ private fun TwoColumnRow(
 private fun PersonOrganizationCard(
     index: Int,
     person: OrganizationPersonEntity,
+    onEditClick: (OrganizationPersonEntity) -> Unit,
     onPhoneClick: (String) -> Unit
 ) {
     val appColors = LocalPartnerManagementColors.current
@@ -422,14 +439,25 @@ private fun PersonOrganizationCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatusBadge(status = PersonOrganizationStatus.fromId(person.statusRelation))
-                    }
+                    StatusBadge(status = PersonOrganizationStatus.fromId(person.statusRelation))
                 }
+                // دکمه ویرایش شخص
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                        .clickable(onClick = { onEditClick(person) }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.label_edit),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
             }
 
             // باکس مشخصات فردی، نقش سازمانی و راه‌های ارتباطی

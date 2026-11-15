@@ -36,15 +36,15 @@ import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.ui.model.OrganizationImageItem
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
-import ir.kitgroup.partnerManagement.feature.organization.ui.detail.ImagePreviewDialog
 
 @Composable
 fun ImageAddEditSection(
     images: List<OrganizationImageItem>,
     baseUrl: String,
     isEditMode: Boolean = false,
+    deletingFileId: String? = null, // شناسه فایلی که هم‌اکنون در حال حذف از سرور است
     onAddImage: () -> Unit,
-    onRemoveImage: (Int) -> Unit
+    onRemoveImage: (index: Int, item: OrganizationImageItem) -> Unit // آبجکت آیتم برای تشخیص سروری بودن
 ) {
     val context = LocalContext.current
     var previewData by remember { mutableStateOf<Pair<String, AttachmentFileDto>?>(null) }
@@ -105,11 +105,13 @@ fun ImageAddEditSection(
             val fileTypeTitle = fileTypeEnum?.titleRes?.let { stringResource(it) }
                 ?: stringResource(R.string.attachment_type_other)
 
+            val isCurrentItemDeleting = deletingFileId != null && deletingFileId == item.uploadedFileId
+
             Box(
                 modifier = Modifier
                     .size(130.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable {
+                    .clickable(enabled = !isCurrentItemDeleting) {
                         if (!isDocument && imageModel != null) {
                             val dto = AttachmentFileDto(
                                 attachmentFileId = item.uploadedFileId ?: "",
@@ -199,6 +201,22 @@ fun ImageAddEditSection(
                     }
                 }
 
+                // لایه تیره در زمان در حال حذف بودن
+                if (isCurrentItemDeleting) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+
                 // نوار شفاف پایین با عنوان نوع ضمیمه
                 Surface(
                     modifier = Modifier
@@ -215,26 +233,23 @@ fun ImageAddEditSection(
                         modifier = Modifier.padding(vertical = 3.dp, horizontal = 4.dp)
                     )
                 }
-                val canDelete = !isEditMode || item.uploadedFileId.isNullOrBlank()
 
-                // دکمه حذف
-                if (canDelete) {
-
-                    IconButton(
-                        onClick = { onRemoveImage(index) },
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(4.dp)
-                            .size(24.dp)
-                            .background(Color.Red.copy(alpha = 0.85f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.label_delete),
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                // دکمه حذف: همیشه در دسترس است چه لوکال و چه فایل آپلود شده سرور
+                IconButton(
+                    onClick = { onRemoveImage(index, item) },
+                    enabled = !isCurrentItemDeleting,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                        .size(26.dp)
+                        .background(Color.Red.copy(alpha = 0.85f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.label_delete),
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
@@ -250,13 +265,11 @@ private fun resolveFileExtension(
     serverUrl: String?
 ): String {
     if (uri != null) {
-        // ۱. تلاش با MimeType از ContentResolver
         val mimeType = context.contentResolver.getType(uri)
         if (!mimeType.isNullOrBlank()) {
             val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
             if (!extFromMime.isNullOrBlank()) return extFromMime.lowercase()
         }
-        // ۲. تلاش با DisplayName از Cursor
         try {
             context.contentResolver.query(
                 uri,
@@ -278,11 +291,9 @@ private fun resolveFileExtension(
         }
     }
 
-    // ۳. اگر سروری بود یا Uri نداشت
     val target = uri?.toString() ?: serverUrl.orEmpty()
     return target.substringAfterLast('.', "").substringBefore('?').substringBefore('/').lowercase()
 }
-
 
 @Composable
 fun AddImageCard(

@@ -1,10 +1,7 @@
 package ir.kitgroup.partnerManagement.feature.dashboard.repository
 
-import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
-import dagger.hilt.android.qualifiers.ApplicationContext
-import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.AppDatabase
 import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedSerialDao
@@ -33,6 +30,7 @@ import ir.kitgroup.partnerManagement.core.database.mapper.toEntity
 import ir.kitgroup.partnerManagement.core.database.mapper.toPendingDto
 import ir.kitgroup.partnerManagement.core.network.apiService.ApiService
 import ir.kitgroup.partnerManagement.core.network.exception.ApiException
+import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.feature.dashboard.model.SyncDataResponse
@@ -45,7 +43,6 @@ import javax.inject.Singleton
 
 @Singleton
 class SyncRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val apiService: ApiService,
     private val cityDao: CityDao,
     private val regionDao: RegionDao,
@@ -68,7 +65,6 @@ class SyncRepository @Inject constructor(
     private val contractTerminationDao: ContractTerminationDao,
     private val assignedSerialDao: AssignedSerialDao,
     private val statisticDao: StatisticDao,
-    private val preferences: MainPreferences,
     private val database: AppDatabase,
     private val mainPreferences: MainPreferences,
 ) {
@@ -76,9 +72,9 @@ class SyncRepository @Inject constructor(
 
         try {
             // خواندن مقادیر احراز هویت از DataStore
-            val systemUserId = preferences.getSystemUserId()
-            val visitorId = preferences.getVisitorId()
-            val roleCode = preferences.getRoleCode()
+            val systemUserId = mainPreferences.getSystemUserId()
+            val visitorId = mainPreferences.getVisitorId()
+            val roleCode = mainPreferences.getRoleCode()
 
             // اعتبارسنجی مقدماتی لاگین بودن کاربر
             if (systemUserId.isBlank() && visitorId.isBlank()) {
@@ -258,7 +254,7 @@ class SyncRepository @Inject constructor(
             }
 
             // به‌روزرسانی زمان همگام‌سازی
-            preferences.saveLastSyncTime(System.currentTimeMillis())
+            mainPreferences.saveLastSyncTime(System.currentTimeMillis())
             Result.success(Unit)
 
         } catch (e: Exception) {
@@ -290,6 +286,30 @@ class SyncRepository @Inject constructor(
 
         response.statistics?.let { statistics ->
             statisticDao.upsert(statistics.toEntity())
+        }
+    }
+
+
+    suspend fun getDashboardReport(
+        centerId: String,
+        visitorId: String,
+        roleCode: Int,
+        fromDate: String,
+        toDate: String
+    ): Result<StatisticDto> {
+        return try {
+            val response = apiService.getDashboardReport(centerId, visitorId, roleCode, fromDate, toDate)
+
+
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                val errorMsg = response.errorBody()?.string()
+                    ?: "خطا در دریافت اطلاعات. کد: ${response.code()}"
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

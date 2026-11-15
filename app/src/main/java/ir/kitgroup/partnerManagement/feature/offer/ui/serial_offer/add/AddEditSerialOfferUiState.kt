@@ -8,6 +8,7 @@ data class AddEditSerialOfferUiState(
     val id: String? = null,
     val selectedOfferPlanId: String? = null,
     val selectedOfferPlanTitle: String = "",
+    val meetingId: String = "",
     val organizationId: String? = null,
     val selectedContractId: String? = null,
     val selectedContractTitle: String = "",

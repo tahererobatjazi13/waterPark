@@ -25,15 +25,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.AssignedStandWithDetail
-import ir.kitgroup.partnerManagement.core.ui.components.AppScreenPreview
 import ir.kitgroup.partnerManagement.core.ui.components.BouncingDotsIndicator
 import ir.kitgroup.partnerManagement.core.ui.components.EmptyState
+import ir.kitgroup.partnerManagement.core.ui.components.MeetingBadge
 import ir.kitgroup.partnerManagement.core.ui.components.OfflinePendingFooterBanner
 import ir.kitgroup.partnerManagement.core.ui.components.StatusBadge
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
@@ -43,7 +42,6 @@ import ir.kitgroup.partnerManagement.core.ui.util.StandAssignmentStatus
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
-import ir.kitgroup.partnerManagement.feature.organization.ui.detail.warning.MeetingBadge
 
 @Composable
 fun AssignedStandsOrganizationListScreen(
@@ -165,7 +163,10 @@ fun AssignedStandsOrganizationListScreen(
                             .fillMaxWidth()
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp) // پدینگ بالای لیست به حداقل رسید
+                        contentPadding = PaddingValues(
+                            top = 4.dp,
+                            bottom = 88.dp
+                        ) // پدینگ بالای لیست به حداقل رسید
                     ) {
                         items(
                             items = filteredAllocations,
@@ -173,8 +174,8 @@ fun AssignedStandsOrganizationListScreen(
                         ) { allocation ->
                             AssignedStandCard(
                                 itemWithDetail = allocation,
-                                onViewDetailsClick = { onViewItemDetailsClick(allocation) }
-                                , onMeetingClick = onMeetingClick
+                                onViewDetailsClick = { onViewItemDetailsClick(allocation) },
+                                onMeetingClick = onMeetingClick
                             )
                         }
                     }
@@ -405,7 +406,7 @@ private fun AssignedStandCard(
             }
             if (!assignment.meetingId.isNullOrBlank() && assignment.meetingId != "00000000-0000-0000-0000-000000000000") {
                 MeetingBadge(
-                    onClick = { onMeetingClick(assignment.meetingId!!) }
+                    onClick = { onMeetingClick(assignment.meetingId) }
                 )
             }
             // فوتر کارت

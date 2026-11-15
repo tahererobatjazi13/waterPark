@@ -30,6 +30,8 @@ data class OrganizationEntity(
 
     val code: String? = null,
 
+    val orgCode: String? = null,
+
     val nationalId: String? = null,
 
     val organizationType: Int? = null,
@@ -48,7 +50,7 @@ data class OrganizationEntity(
 
     val levelName: String? = null,
 
-    val status: Int? = null, // / 0 = ثبت اولیه، 1 = فعال، 2 = غیر فعال، 5 = زرد، 6 = ارجاع فوری / نارنجی
+    val status: Int? = null, // / 0 = ثبت اولیه، 1 = فعال، 2 = غیر فعال، 5 = زرد فعال، 6 = ارجاع فوری
 
     val statusName: String? = null,
 

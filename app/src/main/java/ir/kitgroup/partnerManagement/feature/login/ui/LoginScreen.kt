@@ -29,6 +29,11 @@ import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
 import ir.kitgroup.partnerManagement.core.ui.components.CustomEditTextField
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+
+
 @Composable
 fun LoginScreen(
     navController: NavController,
@@ -82,6 +87,7 @@ fun LoginScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LoginContent(
     uiState: LoginUiState,
@@ -94,16 +100,20 @@ private fun LoginContent(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     val appColors = LocalPartnerManagementColors.current
+    val isKeyboardVisible = WindowInsets.isImeVisible
+
+    LaunchedEffect(isKeyboardVisible, scrollState.maxValue) {
+        if (isKeyboardVisible) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(appColors.appBackground)
-         /*   .pointerInput(Unit) {
-                detectTapGestures {
-                    focusManager.clearFocus()
-                }
-            }*/
+            .imePadding()
             .padding(horizontal = 32.dp)
             .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally

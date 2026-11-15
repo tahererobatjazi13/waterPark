@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,15 +26,18 @@ import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 
 @Composable
 fun BottomNavigationBar(
-    navController: NavController
+    navController: NavController,
+    isSupervisor: Boolean = false
 ) {
-    val items: List<BottomNavItem> = listOf(
-        BottomNavItem.Dashboard,
-        BottomNavItem.Organizations,
-        BottomNavItem.Meetings,
-        BottomNavItem.Offers,
-        BottomNavItem.Profile
-    )
+    val items: List<BottomNavItem> = remember(isSupervisor) {
+        listOfNotNull(
+            BottomNavItem.Dashboard,
+            BottomNavItem.Organizations,
+            BottomNavItem.Meetings,
+            if (isSupervisor) BottomNavItem.Offers else null,
+            BottomNavItem.Profile
+        )
+    }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route

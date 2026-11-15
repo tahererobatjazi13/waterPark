@@ -2,9 +2,13 @@ package ir.kitgroup.partnerManagement.core.repository
 
 import android.content.Context
 import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.dao.AttachmentFileDao
 import ir.kitgroup.partnerManagement.core.database.entity.AttachmentFileEntity
 import ir.kitgroup.partnerManagement.core.network.apiService.ApiService
+import ir.kitgroup.partnerManagement.core.network.exception.ApiException
+import ir.kitgroup.partnerManagement.core.network.exception.ApiRequestExecutor
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +24,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 class AttachmentFileRepository @Inject constructor(
     private val attachmentFileDao: AttachmentFileDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    @ApplicationContext private val context: Context
 ) {
 
     suspend fun uploadAttachmentFile(
@@ -43,7 +48,8 @@ class AttachmentFileRepository @Inject constructor(
 
             val requestFile = fileBytes.toRequestBody(mimeType.toMediaTypeOrNull())
 
-            val finalFileName = name?.takeIf { it.isNotBlank() } ?: "file_${System.currentTimeMillis()}"
+            val finalFileName =
+                name?.takeIf { it.isNotBlank() } ?: "file_${System.currentTimeMillis()}"
 
             val fileBody = MultipartBody.Part.createFormData("File", finalFileName, requestFile)
             val orgIdBody = organizationId.toRequestBody("text/plain".toMediaTypeOrNull())
@@ -70,8 +76,6 @@ class AttachmentFileRepository @Inject constructor(
             Result.failure(e)
         }
     }
-
-
 
 
     suspend fun downloadAndSaveFile(
@@ -181,6 +185,28 @@ class AttachmentFileRepository @Inject constructor(
             // localPath هنوز نداریم
         )
         attachmentFileDao.upsertAll(listOf(entity))
+    }
+
+    suspend fun deleteAttachmentFile(
+        attachmentFileId: String
+    ): Result<String?> {
+        return ApiRequestExecutor.execute(
+            defaultMessage = context.getString(R.string.error_delete_attachment)
+        ) {
+            apiService.deleteAttachmentFiles(attachmentFileId)
+        }.fold(
+            onSuccess = { response ->
+                if (response.success) {
+                    attachmentFileDao.deleteAttachmentById(attachmentFileId)
+                    Result.success(response.message)
+                } else {
+                    Result.failure(ApiException(response.message))
+                }
+            },
+            onFailure = { error ->
+                Result.failure(error)
+            }
+        )
     }
 
 

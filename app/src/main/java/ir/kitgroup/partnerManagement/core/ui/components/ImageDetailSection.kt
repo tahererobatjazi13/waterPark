@@ -48,7 +48,6 @@ import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 import ir.kitgroup.partnerManagement.core.ui.util.openDownloadedFile
-import ir.kitgroup.partnerManagement.feature.organization.ui.detail.ImagePreviewDialog
 import java.io.File
 
 @Composable

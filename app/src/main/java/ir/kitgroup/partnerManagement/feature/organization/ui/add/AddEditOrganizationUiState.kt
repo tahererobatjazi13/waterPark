@@ -40,6 +40,7 @@ data class AddEditOrganizationUiState(
     val cities: List<CityEntity> = emptyList(),
     val regions: List<RegionEntity> = emptyList(),
     val visitors: List<VisitorEntity> = emptyList(),
+    val isDeletingAttachmentId: String? = null ,
 
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,

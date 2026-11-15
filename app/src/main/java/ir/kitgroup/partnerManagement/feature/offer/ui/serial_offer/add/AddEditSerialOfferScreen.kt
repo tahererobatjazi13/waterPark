@@ -37,9 +37,13 @@ fun AddEditSerialOfferScreen(
     var isOfferExpanded by remember { mutableStateOf(false) }
     var isContractExpanded by remember { mutableStateOf(false) }
 
-    val statusMap = remember {
-        ContractOfferStatus.entries.associateWith { context.getString(it.titleRes) }
+
+    val statusMap = remember(context) {
+        ContractOfferStatus.entries
+            .filter { it == ContractOfferStatus.DRAFT || it == ContractOfferStatus.ACTIVE }
+            .associateWith { context.getString(it.titleRes) }
     }
+
 
     LaunchedEffect(viewModel.uiEvent) {
         viewModel.uiEvent.collect { event ->

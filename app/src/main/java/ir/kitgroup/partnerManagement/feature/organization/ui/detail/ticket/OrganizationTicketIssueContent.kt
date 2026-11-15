@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -251,20 +250,40 @@ private fun TicketIssueLineCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         ticket.serialNumber?.let { serial ->
-                            Text(
-                                text = stringResource(R.string.label_serial_number_value, serial),
-                                style = typography.labelSmall,
-                                color = appColors.textSecondary
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.label_serial_number_value, serial),
+                                    style = typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                ticket.issueTypeName?.let { issueType ->
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    ) {
+                                        Text(
+                                            text = issueType,
+                                            style = typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
-                // بج وضعیت مصرف
                 StatusBadge(status = TicketStatus.fromId(ticket.ticketStatus ?: 0))
-
-
             }
 
             HorizontalDivider(thickness = 0.5.dp, color = appColors.border)
@@ -390,6 +409,12 @@ private fun TicketIssueLineDetailDialog(
                             value = ticket.serialNumber
                                 ?: stringResource(R.string.label_not_available)
                         )
+                        DetailRowItem(
+                            label = stringResource(R.string.label_issue_type),
+                            value = ticket.issueTypeName
+                                ?: stringResource(R.string.label_not_available)
+                        )
+
                         DetailRowItem(
                             label = stringResource(R.string.label_issue_number),
                             value = ticket.issueNumber

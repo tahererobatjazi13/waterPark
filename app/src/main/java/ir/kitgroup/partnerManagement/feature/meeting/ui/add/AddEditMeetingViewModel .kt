@@ -2,7 +2,9 @@ package ir.kitgroup.partnerManagement.feature.meeting.ui.add
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
+import android.webkit.MimeTypeMap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -283,9 +285,22 @@ class AddEditMeetingViewModel @Inject constructor(
         viewModelScope.launch {
             val persons =
                 organizationPersonDao.observeByOrganizationId(orgId).firstOrNull().orEmpty()
-            _uiState.update { it.copy(organizationPersons = persons) }
+
+            _uiState.update { state ->
+                val shouldSetDefault = state.organizationPersonId.isNullOrBlank() ||
+                        persons.none { it.orgPersonId == state.organizationPersonId }
+
+                val defaultPerson = if (shouldSetDefault) persons.firstOrNull() else null
+
+                state.copy(
+                    organizationPersons = persons,
+                    organizationPersonId = if (shouldSetDefault) defaultPerson?.orgPersonId else state.organizationPersonId,
+                    organizationPersonName = if (shouldSetDefault) defaultPerson?.fullName.orEmpty() else state.organizationPersonName
+                )
+            }
         }
     }
+
 
     // هندلرهای تغییر فیلدهای فرم
     fun onOrganizationSelected(orgId: String, orgName: String) {
@@ -397,6 +412,9 @@ class AddEditMeetingViewModel @Inject constructor(
 
                     result.fold(
                         onSuccess = { serverMsg ->
+                            if (_uiState.value.images.any { it.uploadedFileId == null }) {
+                                uploadImagesForMeeting(meetingIdArg,organizationIdArg!!)
+                            }
                             val msg =
                                 if (!serverMsg.isNullOrBlank()) UiText.DynamicString(serverMsg)
                                 else UiText.StringResource(R.string.msg_meeting_updated)
@@ -459,7 +477,7 @@ class AddEditMeetingViewModel @Inject constructor(
                             }
 
                             val msg = response.message
-                                ?.takeIf { it.isNotBlank() }
+                                .takeIf { it.isNotBlank() }
                                 ?.let { UiText.DynamicString(it) }
                                 ?: UiText.StringResource(R.string.msg_meeting_created)
                             _uiEvent.emit(UiEvent.ShowMessage(msg))
@@ -566,68 +584,181 @@ class AddEditMeetingViewModel @Inject constructor(
     }
 
     fun onAddLocalAttachment(uri: Uri, fileType: Int, description: String) {
-        val contentResolver = context.contentResolver
-        val mimeType = contentResolver.getType(uri) ?: ""
-        val extension = when {
-            mimeType.contains("pdf", ignoreCase = true) -> ".pdf"
-            mimeType.contains("png", ignoreCase = true) -> ".png"
-            else -> ".jpg"
-        }
+        val (originalFileName, extension) = getFileNameAndExtension(uri)
 
         val currentList = _uiState.value.images.toMutableList()
         currentList.add(
             OrganizationImageItem(
                 uri = uri,
                 fileType = fileType,
-                description = description,
-                // اگر فیلدی برای پسوند یا mimeType در مدل دارید اینجا مقداردهی کنید
+                description = description
             )
         )
         _uiState.update { it.copy(images = currentList) }
 
-        val currentMeetingId = meetingIdArg
-        val currentOrgId = _uiState.value.organizationId
+    }
 
-        if (_uiState.value.isEditMode && !currentMeetingId.isNullOrBlank()) {
-            uploadFileForMeeting(
-                fileUri = uri,
-                organizationId = currentOrgId,
-                meetingId = currentMeetingId,
-                fileType = fileType,
-                fileName = "org_${System.currentTimeMillis()}$extension",
-                description = description
-            )
+    private fun getFileNameAndExtension(uri: Uri): Pair<String, String> {
+        var fileName = ""
+        // تلاش برای خواندن نام اصلی فایل از ContentResolver
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (nameIndex != -1 && cursor.moveToFirst()) {
+                fileName = cursor.getString(nameIndex) ?: ""
+            }
         }
+
+        // استخراج پسوند از نام فایل
+        var ext = fileName.substringAfterLast('.', "").lowercase().trim()
+
+        // اگر از روی نام پیدا نشد، از روی MimeType شناسایی شود
+        if (ext.isEmpty()) {
+            val mimeType = context.contentResolver.getType(uri) ?: ""
+            ext = when {
+                mimeType.contains("wordprocessingml", ignoreCase = true) ||
+                        mimeType.contains("msword", ignoreCase = true) -> "docx"
+
+                mimeType.contains("pdf", ignoreCase = true) -> "pdf"
+                mimeType.contains("png", ignoreCase = true) -> "png"
+                mimeType.contains("jpeg", ignoreCase = true) || mimeType.contains(
+                    "jpg",
+                    ignoreCase = true
+                ) -> "jpg"
+
+                else -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "jpg"
+            }
+        }
+
+        val finalExtension = if (ext.startsWith(".")) ext else ".$ext"
+        val finalName =
+            if (fileName.isNotBlank()) fileName else "file_${System.currentTimeMillis()}$finalExtension"
+
+        return Pair(finalName, finalExtension)
     }
 
     private suspend fun uploadImagesForMeeting(meetingId: String, organizationId: String) {
         val imagesToUpload = _uiState.value.images.filter { it.uploadedFileId == null }
+        if (imagesToUpload.isEmpty()) return
 
         for (img in imagesToUpload) {
-            val fileName = "org_${System.currentTimeMillis()}_${img.fileType}.jpg"
+            val uri = img.uri ?: continue
+            val (originalFileName, extension) = getFileNameAndExtension(uri)
+            val finalFileName = originalFileName.ifBlank {
+                "meeting_${System.currentTimeMillis()}_${img.fileType}$extension"
+            }
 
-            attachmentFileRepository.uploadAttachmentFile(
+
+            val uploadResult = attachmentFileRepository.uploadAttachmentFile(
                 context = context,
-                uri = img.uri!!,
+                uri = uri,
                 organizationId = organizationId,
                 meetingId = meetingId,
                 fileType = img.fileType,
-                name = fileName,
+                name = finalFileName,
                 description = img.description
-            ).fold(
-                onSuccess = { uploadResponse ->
+            )
+
+            uploadResult.fold(
+                onSuccess = { response ->
                     attachmentFileRepository.upsertUploadedAttachment(
                         orgId = organizationId,
                         meetingId = meetingId,
-                        response = uploadResponse,
+                        response = response,
                         fileType = img.fileType,
                         description = img.description
                     )
+
+                    // به‌روزرسانی شناسه در State تا فایل آپلودشده تلقی شود
+                    _uiState.update { state ->
+                        val updatedImages = state.images.map { currentImg ->
+                            if (currentImg.uri == img.uri) {
+                                currentImg.copy(uploadedFileId = response.attachmentFileId)
+                            } else {
+                                currentImg
+                            }
+                        }
+                        state.copy(images = updatedImages)
+                    }
                 },
                 onFailure = { error ->
                     error.printStackTrace()
                 }
             )
+
         }
     }
+
+    fun deleteAttachment(
+        attachmentId: String,
+        isHeader: Boolean = false,
+        isOnline: Boolean,
+        onSuccessCallback: (() -> Unit)? = null
+    ) {
+        // جلوگیری از کلیک‌های همزمان اگر در حال حذف یا پردازش دیگری باشد
+        if (_uiState.value.isDeletingAttachmentId != null) return
+
+        if (!isOnline) {
+            viewModelScope.launch {
+                _uiEvent.emit(
+                    UiEvent.ShowError(
+                        UiText.StringResource(R.string.error_network_internet)
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            // فعال کردن وضعیت لودینگ حذف برای این آیتم مشخص
+            _uiState.update { it.copy(isDeletingAttachmentId = attachmentId) }
+
+            try {
+                val result = attachmentFileRepository.deleteAttachmentFile(attachmentId)
+
+                result.fold(
+                    onSuccess = { serverMessage ->
+                        val uiMessage = if (!serverMessage.isNullOrBlank()) {
+                            UiText.DynamicString(serverMessage)
+                        } else {
+                            UiText.StringResource(R.string.msg_attachment_delete_success)
+                        }
+
+                        // به‌روزرسانی لیست تصاویر در UI (حذف آیتم از لیست)
+                        _uiState.update { state ->
+                            // اگر بخش هدر (Header) جداگانه دارید:
+                            // if (isHeader) state.copy(headerAttachment = null) else ...
+                            state.copy(
+                                images = state.images.filterNot { it.uploadedFileId == attachmentId }
+                            )
+                        }
+
+                        _uiEvent.emit(UiEvent.ShowMessage(uiMessage))
+                        onSuccessCallback?.invoke()
+                    },
+                    onFailure = { error ->
+                        _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(error)))
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(e)))
+            } finally {
+                // غیرفعال کردن لودینگ حذف
+                _uiState.update { it.copy(isDeletingAttachmentId = null) }
+            }
+        }
+    }
+
+    // متد کمکی برای حذف فایل‌های محلی (آپلود نشده)
+    fun removeLocalAttachment(index: Int) {
+        _uiState.update { state ->
+            val currentImages = state.images.toMutableList()
+            if (index in currentImages.indices) {
+                currentImages.removeAt(index)
+            }
+            state.copy(images = currentImages)
+        }
+    }
+
 }

@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.feature.organization.ui.detail
+package ir.kitgroup.partnerManagement.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.window.Dialog
