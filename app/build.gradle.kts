@@ -19,6 +19,7 @@ android {
         versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "NESHAN_API_KEY", "\"service.5cee3ed84f43458f9065448c65ac37fd\"")
     }
 
     buildTypes {
@@ -39,6 +40,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -98,4 +100,11 @@ dependencies {
 
     implementation(libs.osmdroid)
     implementation(libs.androidx.preference)
+
+    // WorkManager
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    kapt(libs.androidx.hilt.compiler)
+
+    //implementation(libs.maplibre.android)
 }

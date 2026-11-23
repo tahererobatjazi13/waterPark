@@ -170,6 +170,7 @@ enum class StatusColor {
     ERROR,
     WARNING,
     INFO,
+    PURPLE,
     NEUTRAL
 }
 
@@ -179,7 +180,8 @@ enum class OrganizationStatus(
     override val titleRes: Int,
     override val colorType: StatusColor
 ) : AppStatus {
-    INITIAL_REGISTRATION(0, R.string.status_initial_registration, StatusColor.INFO),
+
+    INITIAL_REGISTRATION(0, R.string.status_initial_registration, StatusColor.PURPLE),
     ACTIVE(1, R.string.status_active, StatusColor.SUCCESS),
     YELLOW(5, R.string.status_yellow, StatusColor.WARNING),
     INACTIVE(2, R.string.status_inactive, StatusColor.ERROR),
@@ -359,7 +361,7 @@ enum class OfferPlanStatus(
 ) : AppStatus {
     DRAFT(0, R.string.status_draft, StatusColor.INFO),
     ACTIVE(1, R.string.status_active, StatusColor.SUCCESS),
-    SUSPENDED(2, R.string.status_suspended, StatusColor.ERROR),
+    SUSPENDED(2, R.string.status_inactive_suspended, StatusColor.ERROR),
     CLOSED(3, R.string.status_closed, StatusColor.ERROR);
 
     companion object {

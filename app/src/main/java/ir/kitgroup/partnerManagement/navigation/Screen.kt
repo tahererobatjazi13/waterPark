@@ -6,10 +6,16 @@ sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object Login : Screen("login")
     data object Map : Screen("map")
+    data object VisitorRoute : Screen("visitor_route")
+    data object VisitorRouteDate : Screen("visitor_route_date/{visitorId}/{name}") {
+        fun createRoute(id: String, name: String) =
+            "visitor_route_date/${android.net.Uri.encode(id)}/${android.net.Uri.encode(name)}"
+    }
+
     data object Settings : Screen("settings")
     data object ThemeMode : Screen("themeMode")
     data object CenterInfo : Screen("center_info")
-
+    data object AttendanceHistory : Screen("attendance_history")
     data object DashboardReportFilter : Screen("dashboard_report_filter")
 
     // Organization
@@ -280,6 +286,19 @@ sealed class Screen(val route: String) {
             } else {
                 "map_screen?isReadOnly=$isReadOnly"
             }
+        }
+    }
+
+    object VisitorRouteMap {
+        const val route =
+            "visitor_route_map/{visitorId}/{from}/{to}"
+
+        fun createRoute(
+            visitorId: String,
+            from: Long,
+            to: Long
+        ): String {
+            return "visitor_route_map/$visitorId/$from/$to"
         }
     }
 

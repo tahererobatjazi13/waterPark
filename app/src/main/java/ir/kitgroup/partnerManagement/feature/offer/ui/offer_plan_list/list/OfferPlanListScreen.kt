@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.entity.OfferEntity
@@ -33,6 +35,8 @@ import ir.kitgroup.partnerManagement.core.ui.util.OfferPlanStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
+import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardViewModel
+import androidx.lifecycle.LifecycleEventObserver
 
 @Composable
 fun OfferPlanListScreen(
@@ -41,7 +45,8 @@ fun OfferPlanListScreen(
     onEditOfferClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OfferPlanListViewModel = hiltViewModel(),
-    sessionViewModel: SessionViewModel = hiltViewModel()
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    dashboardViewModel: DashboardViewModel = hiltViewModel()
 ) {
     val offers by viewModel.offers.collectAsStateWithLifecycle()
     val roleCode by sessionViewModel.roleCode.collectAsStateWithLifecycle()
@@ -52,6 +57,21 @@ fun OfferPlanListScreen(
 
     val context = LocalContext.current
     val snackBarHostState = remember { SnackbarHostState() }
+
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                dashboardViewModel.onReceiveDataClick()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(viewModel.uiEvent) {
         viewModel.uiEvent.collect { event ->

@@ -35,6 +35,7 @@ import coil.request.ImageRequest
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.ui.model.OrganizationImageItem
+import ir.kitgroup.partnerManagement.core.ui.util.AttachmentContext
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 
 @Composable
@@ -42,22 +43,77 @@ fun ImageAddEditSection(
     images: List<OrganizationImageItem>,
     baseUrl: String,
     isEditMode: Boolean = false,
-    deletingFileId: String? = null, // شناسه فایلی که هم‌اکنون در حال حذف از سرور است
+    deletingFileId: String? = null,
     onAddImage: () -> Unit,
-    onRemoveImage: (index: Int, item: OrganizationImageItem) -> Unit // آبجکت آیتم برای تشخیص سروری بودن
-) {
+    onEditImage: (
+        (index: Int, item: OrganizationImageItem) -> Unit
+    )? = null,
+    onRemoveImage: (index: Int, item: OrganizationImageItem) -> Unit
+)
+ {
     val context = LocalContext.current
     var previewData by remember { mutableStateOf<Pair<String, AttachmentFileDto>?>(null) }
 
-    previewData?.let { (imageUrl, attachmentDto) ->
-        ImagePreviewDialog(
-            imageUrl = imageUrl,
-            attachment = attachmentDto,
-            onDismiss = { previewData = null }
-        )
-    }
 
-    SectionTitle(
+
+     previewData?.let { (previewUrl, attachmentDto) ->
+
+         val matchingIndex = images.indexOfFirst {
+             it.uploadedFileId == attachmentDto.attachmentFileId
+         }
+
+         val matchingItem = images.getOrNull(matchingIndex)
+
+         val cleanPreviewExtension = resolveFileExtension(
+             context = context,
+             uri = matchingItem?.uri,
+             serverUrl = matchingItem?.serverImageUrl ?: previewUrl
+         )
+
+         val isDocument = cleanPreviewExtension in listOf(
+             "pdf",
+             "doc",
+             "docx"
+         )
+
+         val allowedTypes = remember(isDocument) {
+             AttachmentFileType.getAvailableTypes(
+                 context = AttachmentContext.ORGANIZATION,
+                 isDocument = isDocument
+             )
+         }
+
+         ImagePreviewDialog(
+             imageUrl = previewUrl,
+             attachment = attachmentDto,
+             isEditMode = isEditMode,
+             allowedTypes = allowedTypes,
+             onDismiss = {
+                 previewData = null
+             },
+             onConfirmEdit = if (
+                 isEditMode &&
+                 onEditImage != null &&
+                 matchingIndex >= 0 &&
+                 matchingItem != null
+             ) {
+                 { newFileType, newDescription ->
+                     onEditImage(
+                         matchingIndex,
+                         matchingItem.copy(
+                             fileType = newFileType,
+                             description = newDescription
+                         )
+                     )
+                 }
+             } else {
+                 null
+             }
+         )
+     }
+
+
+     SectionTitle(
         title = stringResource(R.string.label_attachment_with_types),
         titleColor = MaterialTheme.colorScheme.primary
     )
@@ -111,15 +167,21 @@ fun ImageAddEditSection(
                 modifier = Modifier
                     .size(130.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = !isCurrentItemDeleting) {
-                        if (!isDocument && imageModel != null) {
+                    .clickable(
+                        enabled = !isCurrentItemDeleting
+                    ) {
+                        if (imageModel != null) {
                             val dto = AttachmentFileDto(
                                 attachmentFileId = item.uploadedFileId ?: "",
                                 fileType = item.fileType,
                                 name = null,
                                 description = item.description
                             )
-                            previewData = Pair(imageModel.toString(), dto)
+
+                            previewData = Pair(
+                                imageModel.toString(),
+                                dto
+                            )
                         }
                     }
             ) {

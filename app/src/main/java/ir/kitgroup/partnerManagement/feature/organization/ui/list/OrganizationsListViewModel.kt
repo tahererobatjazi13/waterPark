@@ -1,13 +1,9 @@
 package ir.kitgroup.partnerManagement.feature.organization.ui.list
 
-import androidx.lifecycle.ViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
-import ir.kitgroup.partnerManagement.core.repository.OrganizationRepository
-import ir.kitgroup.partnerManagement.core.ui.util.AppErrorMapper
-import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
-import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.core.usecase.CheckCanAddOrganizationUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +15,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
+import ir.kitgroup.partnerManagement.core.repository.OrganizationRepository
+import ir.kitgroup.partnerManagement.core.ui.util.AppErrorMapper
+import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
+
 
 @HiltViewModel
 class OrganizationsListViewModel @Inject constructor(
@@ -37,6 +41,7 @@ class OrganizationsListViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ""
         )
+
     val organizations: StateFlow<List<OrganizationWithDetail>?> =
         organizationRepository.observeAll()
             .catch { throwable ->
@@ -48,7 +53,20 @@ class OrganizationsListViewModel @Inject constructor(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = null
             )
+    val availableRegions = organizations.map { list ->
+        list?.map { it.regionName }?.filter { it.isNotBlank() }?.distinct() ?: emptyList()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
 
+    var selectedRegionName by mutableStateOf<String?>(null)
+        private set
+
+    fun onSelectRegion(regionName: String?) {
+        selectedRegionName = if (selectedRegionName == regionName) null else regionName
+    }
     fun checkCanNavigateToAddOrganization(onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {

@@ -22,21 +22,26 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
-import java.util.UUID
-
 import saman.zamani.persiandate.PersianDate
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.text.DecimalFormat
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.PowerManager
+import android.provider.Settings
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
 
 /** دانلود عکس و ذخیره روی حافظه داخلی */
 suspend fun saveBase64ImageToFile(base64Data: String, fileName: String, context: Context): String? {
@@ -271,7 +276,8 @@ fun jalaliToGregorian(date: String): String? {
         null
     }
 }
- fun convertOptionalJalaliDate(value: String?): String? {
+
+fun convertOptionalJalaliDate(value: String?): String? {
     return value
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
@@ -387,7 +393,8 @@ object AttachmentMimeTypes {
             "image/jpeg", "image/jpg" -> ".jpg"
             else -> {
                 // اگر MimeType نامشخص بود، از روی نام اصلی فایل بررسی می‌کنیم
-                defaultName?.substringAfterLast('.', "")?.takeIf { it.isNotBlank() }?.let { ".$it" } ?: ".bin"
+                defaultName?.substringAfterLast('.', "")?.takeIf { it.isNotBlank() }?.let { ".$it" }
+                    ?: ".bin"
             }
         }
     }
@@ -398,6 +405,67 @@ object AttachmentMimeTypes {
     }
 }
 
+/**
+ * دریافت تاریخ امروز با فرمت میلادی yyyy-MM-dd
+ */
+fun getTodayDateString(): String {
+    return SimpleDateFormat(
+        "yyyy-MM-dd",
+        Locale.US
+    ).format(Date())
+}
+
+/**
+ * تبدیل تاریخ yyyy-MM-dd به میلی‌ثانیه UTC
+ */
+fun dateStringToUtcMillis(date: String): Long? {
+    return runCatching {
+        val formatter = SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.US
+        ).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+            isLenient = false
+        }
+
+        formatter.parse(date)?.time
+    }.getOrNull()
+}
+
+/**
+ * تبدیل میلی‌ثانیه UTC به تاریخ yyyy-MM-dd
+ */
+fun utcMillisToDateString(millis: Long): String {
+    return SimpleDateFormat(
+        "yyyy-MM-dd",
+        Locale.US
+    ).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }.format(Date(millis))
+}
+
+/**
+ * تغییر تاریخ به تعداد روز مشخص
+ *
+ * amount = -1 روز قبل
+ * amount =  1 روز بعد
+ */
+fun changeDate(
+    date: String,
+    amount: Int
+): String {
+    val millis = dateStringToUtcMillis(date) ?: return date
+
+    val calendar = Calendar.getInstance(
+        TimeZone.getTimeZone("UTC"),
+        Locale.US
+    ).apply {
+        timeInMillis = millis
+        add(Calendar.DAY_OF_MONTH, amount)
+    }
+
+    return utcMillisToDateString(calendar.timeInMillis)
+}
 
 fun mapDtosToImageItems(
     context: Context,
@@ -417,10 +485,12 @@ fun mapDtosToImageItems(
             !attachment.fileUrl.isNullOrBlank() && attachment.fileUrl.startsWith("http", true) -> {
                 attachment.fileUrl
             }
+
             !attachment.fileUrl.isNullOrBlank() -> {
                 val cleanPath = attachment.fileUrl.removePrefix("/")
                 "$currentBaseUrl/$cleanPath"
             }
+
             else -> {
                 "$currentBaseUrl/api/OrgAttachmentFiles/download/${attachment.attachmentFileId}"
             }

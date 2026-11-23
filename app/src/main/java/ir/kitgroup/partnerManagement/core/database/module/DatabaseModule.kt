@@ -12,9 +12,11 @@ import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDa
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedSerialDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedStandDao
 import ir.kitgroup.partnerManagement.core.database.dao.AttachmentFileDao
+import ir.kitgroup.partnerManagement.core.database.dao.AttendanceDao
 import ir.kitgroup.partnerManagement.core.database.dao.CityDao
 import ir.kitgroup.partnerManagement.core.database.dao.ContractDao
 import ir.kitgroup.partnerManagement.core.database.dao.ContractTerminationDao
+import ir.kitgroup.partnerManagement.core.database.dao.LocationPointDao
 import ir.kitgroup.partnerManagement.core.database.dao.MeetingChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.MeetingDao
 import ir.kitgroup.partnerManagement.core.database.dao.OfferDao
@@ -163,4 +165,17 @@ object DatabaseModule {
     ): StatisticDao {
         return db.statisticDao()
     }
+
+    @Provides
+    fun provideLocationPointDao(
+        db: AppDatabase
+    ): LocationPointDao {
+        return db.locationPointDao()
+    }
+
+    @Provides
+    fun provideAttendanceDao(
+        db: AppDatabase
+    ): AttendanceDao = db.attendanceDao()
+
 }

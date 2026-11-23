@@ -19,16 +19,19 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.theme.ThemeViewModel
 import ir.kitgroup.partnerManagement.core.ui.util.UserRole
+import ir.kitgroup.partnerManagement.feature.attendance.AttendanceHistoryScreen
 import ir.kitgroup.partnerManagement.feature.contract.navigation.contractNavGraph
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardReportFilterScreen
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardScreen
@@ -42,6 +45,9 @@ import ir.kitgroup.partnerManagement.feature.organization.navigation.organizatio
 import ir.kitgroup.partnerManagement.feature.profile.navigation.profileNavGraph
 import ir.kitgroup.partnerManagement.feature.report.navigation.reportNavGraph
 import ir.kitgroup.partnerManagement.feature.stand.navigation.advertisingStandNavGraph
+import ir.kitgroup.partnerManagement.feature.tracking.VisitorListScreen/*
+import ir.kitgroup.partnerManagement.feature.tracking.VisitorRouteMapScreen*/
+import ir.kitgroup.partnerManagement.feature.tracking.VisitorRouteScreen
 
 @Composable
 fun AppNavigation(
@@ -146,7 +152,84 @@ fun AppNavigation(
                             onBackClick = navController::popBackStack
                         )
                     }
+                    composable(Screen.AttendanceHistory.route) {
+                        AttendanceHistoryScreen(
+                            onBack = {
+                                navController.popBackStack()
+                            }
+                        )
+                    }
 
+                    composable(Screen.VisitorRoute.route) {
+                        VisitorListScreen(
+                            onBack = { navController.popBackStack() },
+                            onVisitorClick = { id, name ->
+                                navController.navigate(
+                                    Screen.VisitorRouteDate.createRoute(
+                                        id,
+                                        name
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Screen.VisitorRouteDate.route,
+                        arguments = listOf(
+                            navArgument("visitorId") { type = NavType.StringType },
+                            navArgument("name") { type = NavType.StringType }
+                        )
+                    ) { entry ->
+                        val vid = entry.arguments?.getString("visitorId") ?: return@composable
+                        val vname = entry.arguments?.getString("name").orEmpty()
+                        VisitorRouteScreen(
+                            visitorName = vname,
+                            onBack = { navController.popBackStack() },
+                            onShowRoute = { from, to ->
+                                navController.navigate(
+                                    Screen.VisitorRouteMap.createRoute(
+                                        vid,
+                                        from,
+                                        to
+                                    )
+                                )
+                            }
+                        )
+                    }
+                    composable(
+                        route = "visitor_route_map/{visitorId}/{from}/{to}",
+                        arguments = listOf(
+                            navArgument("visitorId") {
+                                type = NavType.StringType
+                            },
+                            navArgument("from") {
+                                type = NavType.LongType
+                            },
+                            navArgument("to") {
+                                type = NavType.LongType
+                            }
+                        )
+                    ) { backStackEntry ->
+
+                        val visitorId = backStackEntry.arguments
+                            ?.getString("visitorId") ?: return@composable
+
+                        val from = backStackEntry.arguments
+                            ?.getLong("from") ?: return@composable
+
+                        val to = backStackEntry.arguments
+                            ?.getLong("to") ?: return@composable
+
+                        /* VisitorRouteMapScreen(
+                             visitorId = visitorId,
+                             from = from,
+                             to = to,
+                             onBack = {
+                                 navController.popBackStack()
+                             }
+                         )*/
+                    }
                     organizationNavGraph(navController)
                     meetingNavGraph(navController)
                     offerNavGraph(navController)

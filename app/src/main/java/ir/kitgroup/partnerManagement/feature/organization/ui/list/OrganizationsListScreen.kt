@@ -35,6 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -46,6 +49,7 @@ import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardViewModel
 import java.io.File
 
 @Composable
@@ -53,7 +57,8 @@ fun OrganizationsListScreen(
     onOrganizationClick: (String) -> Unit,
     onAddOrganizationClick: () -> Unit,
     onLocationClick: ((latitude: Double, longitude: Double) -> Unit)? = null,
-    organizationsListViewModel: OrganizationsListViewModel = hiltViewModel()
+    organizationsListViewModel: OrganizationsListViewModel = hiltViewModel(),
+    dashboardViewModel: DashboardViewModel = hiltViewModel()
 ) {
     val appColors = LocalPartnerManagementColors.current
     val organizations by organizationsListViewModel.organizations.collectAsStateWithLifecycle()
@@ -67,13 +72,29 @@ fun OrganizationsListScreen(
     var isWarningOnly by rememberSaveable { mutableStateOf(false) }
     val baseUrl by organizationsListViewModel.baseUrlFlow.collectAsStateWithLifecycle()
 
+    val selectedRegionName = organizationsListViewModel.selectedRegionName
+    val availableRegions by organizationsListViewModel.availableRegions.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                dashboardViewModel.onReceiveDataClick()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+
     LaunchedEffect(organizationsListViewModel.uiEvent) {
         organizationsListViewModel.uiEvent.collect { event ->
             when (event) {
                 is UiEvent.ShowMessage -> snackBarHostState.showSnackbar(
-                    event.message.asString(
-                        context
-                    )
+                    event.message.asString(context)
                 )
 
                 is UiEvent.ShowError -> snackBarHostState.showSnackbar(event.error.asString(context))
@@ -81,9 +102,8 @@ fun OrganizationsListScreen(
         }
     }
 
-    // فیلتر هوشمند و بهینه‌شده
     val filteredOrganizations =
-        remember(organizations, searchQuery, selectedStatus, isWarningOnly) {
+        remember(organizations, searchQuery, selectedStatus, isWarningOnly, selectedRegionName) {
             organizations?.filter { item ->
                 val query = searchQuery.trim()
                 val matchesSearch = query.isBlank() ||
@@ -98,11 +118,12 @@ fun OrganizationsListScreen(
                 val matchesStatus =
                     selectedStatus == null || item.organization.status == selectedStatus!!.id
                 val matchesWarning = !isWarningOnly || (item.organization.countWarning ?: 0) > 0
+                val matchesRegion =
+                    selectedRegionName == null || item.regionName == selectedRegionName
 
-                matchesSearch && matchesStatus && matchesWarning
+                matchesSearch && matchesStatus && matchesWarning && matchesRegion
             }
         }
-
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -163,21 +184,25 @@ fun OrganizationsListScreen(
                     hint = stringResource(R.string.hint_search_organization)
                 )
 
-                // چیپ‌های فیلتر سریع
+                // ردیف اول: چیپ‌های فیلتر سریع (وضعیت‌ها و اخطار)
                 OrganizationsQuickFilterChips(
                     selectedStatus = selectedStatus,
                     statusOptions = statusOptions,
                     isWarningOnly = isWarningOnly,
                     onSelectStatus = { selectedStatus = if (selectedStatus == it) null else it },
-                    onToggleWarningOnly = { isWarningOnly = !isWarningOnly },
-                    onResetFilters = {
-                        selectedStatus = null
-                        isWarningOnly = false
-                        searchQuery = ""
-                    }
+                    onToggleWarningOnly = { isWarningOnly = !isWarningOnly }
                 )
 
-                // نوار وضعیت تعداد نتایج و ریست سریع
+                // ردیف دوم: چیپ‌های مناطق (در صورت وجود منطقه)
+                if (availableRegions.isNotEmpty()) {
+                    OrganizationsRegionFilterRow(
+                        modifier = Modifier.offset(y = (-4).dp),
+                        availableRegions = availableRegions,
+                        selectedRegionName = selectedRegionName,
+                        onSelectRegion = { organizationsListViewModel.onSelectRegion(it) }
+                    )
+                }
+
                 if (filteredOrganizations != null) {
                     Row(
                         modifier = Modifier
@@ -192,7 +217,7 @@ fun OrganizationsListScreen(
                             color = appColors.textSecondary
                         )
 
-                        if (selectedStatus != null || isWarningOnly || searchQuery.isNotBlank()) {
+                        if (selectedStatus != null || isWarningOnly || selectedRegionName != null || searchQuery.isNotBlank()) {
                             Text(
                                 text = "حذف همه فیلترها",
                                 style = typography.labelMedium,
@@ -204,6 +229,7 @@ fun OrganizationsListScreen(
                                     ) {
                                         selectedStatus = null
                                         isWarningOnly = false
+                                        organizationsListViewModel.onSelectRegion(null)
                                         searchQuery = ""
                                     }
                             )
@@ -283,7 +309,7 @@ fun OrganizationsListScreen(
 }
 
 /**
- * چیپ‌های فیلتر افقی تک‌لمسی (جایگزین منوی Dropdown کند)
+ * چیپ‌های فیلتر سریع (اخطار و وضعیت‌ها) در یک ردیف
  */
 @Composable
 private fun OrganizationsQuickFilterChips(
@@ -291,8 +317,7 @@ private fun OrganizationsQuickFilterChips(
     statusOptions: List<OrganizationStatus>,
     isWarningOnly: Boolean,
     onSelectStatus: (OrganizationStatus) -> Unit,
-    onToggleWarningOnly: () -> Unit,
-    onResetFilters: () -> Unit
+    onToggleWarningOnly: () -> Unit
 ) {
     val appColors = LocalPartnerManagementColors.current
 
@@ -302,7 +327,7 @@ private fun OrganizationsQuickFilterChips(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // چیپ اخطاردارها
+            // ۱. چیپ اخطاردارها
             item {
                 FilterChip(
                     selected = isWarningOnly,
@@ -335,7 +360,7 @@ private fun OrganizationsQuickFilterChips(
                 )
             }
 
-            // چیپ‌های وضعیت‌ها
+            // ۲. چیپ‌های وضعیت‌ها
             items(statusOptions) { status ->
                 val isSelected = selectedStatus == status
                 FilterChip(
@@ -363,6 +388,80 @@ private fun OrganizationsQuickFilterChips(
         }
     }
 }
+
+/**
+ * ردیف مجزا برای فیلتر مناطق (Regions)
+ */
+@Composable
+private fun OrganizationsRegionFilterRow(
+    availableRegions: List<String>,
+    selectedRegionName: String?,
+    onSelectRegion: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val appColors = LocalPartnerManagementColors.current
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        LazyRow(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // امکان پاک کردن انتخاب منطقه یا نمایش همه مناطق
+            item {
+                val isSelected = selectedRegionName == null
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectRegion(null) },
+                    label = {
+                        Text(
+                            text = "همه مناطق",
+                            style = typography.labelLarge
+                        )
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.tertiary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        borderColor = if (isSelected) MaterialTheme.colorScheme.tertiary else appColors.border,
+                        selectedBorderColor = MaterialTheme.colorScheme.tertiary,
+                        enabled = true,
+                        selected = isSelected
+                    )
+                )
+            }
+
+            // چیپ‌های مناطق
+            items(availableRegions) { regionName ->
+                val isSelected = selectedRegionName == regionName
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectRegion(if (isSelected) null else regionName) },
+                    label = {
+                        Text(
+                            text = regionName,
+                            style = typography.labelLarge
+                        )
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.tertiary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        borderColor = if (isSelected) MaterialTheme.colorScheme.tertiary else appColors.border,
+                        selectedBorderColor = MaterialTheme.colorScheme.tertiary,
+                        enabled = true,
+                        selected = isSelected
+                    )
+                )
+            }
+        }
+    }
+}
+
 
 /**
  * کارت مدرن سازمان با پشتیبانی از اقدامات سریع (تماس، نقشه) و چیدمان روان
@@ -446,7 +545,6 @@ fun OrganizationCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // عکس سازمان
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(imageModel)
@@ -489,7 +587,6 @@ fun OrganizationCard(
                         StatusBadge(status = OrganizationStatus.fromId(item.organization.status))
                     }
 
-                    // نمایش کد سیستمی سازمان
                     if (code.isNotBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -539,37 +636,52 @@ fun OrganizationCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+
             HorizontalDivider(color = appColors.border.copy(alpha = 0.5f), thickness = 0.6.dp)
+
             Spacer(modifier = Modifier.height(8.dp))
 
-            // آدرس سازمان + اکشن‌های سریع (تماس و مسیریابی)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = appColors.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = locationText,
+                    style = typography.bodySmall,
+                    color = appColors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // آیکون و متن آدرس
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = appColors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
+
+                val lastVisit = "140508/25"
+                if (lastVisit.isNotBlank()) {
                     Text(
-                        text = locationText,
-                        style = typography.bodySmall,
+                        text = "تاریخ آخرین بازدید: $lastVisit",
+                        style = typography.labelSmall,
                         color = appColors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 8.dp)
                     )
+                } else {
+                    Spacer(modifier = Modifier.width(1.dp))
                 }
 
-                // دکمه‌های اکشن سریع
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -614,7 +726,6 @@ fun OrganizationCard(
                 }
             }
 
-            // نشانگر تغییرات آفلاین
             if (isPendingSync) {
                 Spacer(modifier = Modifier.height(8.dp))
                 OfflinePendingFooterBanner()

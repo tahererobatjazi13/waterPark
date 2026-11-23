@@ -6,9 +6,11 @@ import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDa
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedSerialDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedStandDao
 import ir.kitgroup.partnerManagement.core.database.dao.AttachmentFileDao
+import ir.kitgroup.partnerManagement.core.database.dao.AttendanceDao
 import ir.kitgroup.partnerManagement.core.database.dao.CityDao
 import ir.kitgroup.partnerManagement.core.database.dao.ContractDao
 import ir.kitgroup.partnerManagement.core.database.dao.ContractTerminationDao
+import ir.kitgroup.partnerManagement.core.database.dao.LocationPointDao
 import ir.kitgroup.partnerManagement.core.database.dao.MeetingChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.MeetingDao
 import ir.kitgroup.partnerManagement.core.database.dao.OfferDao
@@ -38,7 +40,9 @@ import ir.kitgroup.partnerManagement.core.database.entity.ProductEntity
 import ir.kitgroup.partnerManagement.core.database.entity.RegionEntity
 import ir.kitgroup.partnerManagement.core.database.entity.AssignedSerialEntity
 import ir.kitgroup.partnerManagement.core.database.entity.AttachmentFileEntity
+import ir.kitgroup.partnerManagement.core.database.entity.AttendanceEntity
 import ir.kitgroup.partnerManagement.core.database.entity.ContractTerminationEntity
+import ir.kitgroup.partnerManagement.core.database.entity.LocationPointEntity
 import ir.kitgroup.partnerManagement.core.database.entity.MeetingChangeStatusEntity
 import ir.kitgroup.partnerManagement.core.database.entity.OrganizationChangeStatusEntity
 import ir.kitgroup.partnerManagement.core.database.entity.StandTypeEntity
@@ -71,9 +75,11 @@ import ir.kitgroup.partnerManagement.core.database.entity.WarningEntity
         ContractEntity::class,
         ContractTerminationEntity::class,
         AssignedSerialEntity::class,
-        StatisticEntity::class
+        StatisticEntity::class,
+        LocationPointEntity::class,
+        AttendanceEntity::class
     ],
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -99,4 +105,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun contractTerminationDao(): ContractTerminationDao
     abstract fun organizationChangeStatusDao(): OrganizationChangeStatusDao
     abstract fun attachmentFileDao(): AttachmentFileDao
+    abstract fun locationPointDao(): LocationPointDao
+    abstract fun attendanceDao(): AttendanceDao
 }

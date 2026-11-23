@@ -25,6 +25,7 @@ fun StatusBadge(
         StatusColor.ERROR -> colors.errorContainer to colors.onErrorContainer
         StatusColor.WARNING -> colors.warningContainer to colors.onWarningContainer
         StatusColor.INFO -> colors.infoContainer to colors.onInfoContainer
+        StatusColor.PURPLE -> colors.purpleContainer to colors.onPurpleContainer
         StatusColor.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 

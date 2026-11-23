@@ -2,9 +2,11 @@ package ir.kitgroup.partnerManagement.core.network.apiService
 
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
+import ir.kitgroup.partnerManagement.core.network.model.LocationPointDto
 import ir.kitgroup.partnerManagement.core.network.model.ModelResponse
 import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.network.model.TicketIssueLineDto
+import ir.kitgroup.partnerManagement.core.network.model.UploadLocationsRequest
 import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
 import ir.kitgroup.partnerManagement.feature.contract.model.ContractRequest
 import ir.kitgroup.partnerManagement.feature.contract.model.TerminateActiveContractRequest
@@ -226,5 +228,16 @@ interface ApiService {
         @Path("id") attachmentFileId: String
     ): Response<ModelResponse>
 
+    // Tracking
+    @POST("api/Tracking/upload-locations")
+    suspend fun uploadLocations(
+        @Body request: UploadLocationsRequest
+    ): Response<ModelResponse>
 
+    @GET("api/Tracking/get-locations")
+    suspend fun getVisitorLocations(
+        @Query("visitorId") visitorId: String,
+        @Query("from") from: Long,
+        @Query("to") to: Long
+    ): Response<List<LocationPointDto>>
 }

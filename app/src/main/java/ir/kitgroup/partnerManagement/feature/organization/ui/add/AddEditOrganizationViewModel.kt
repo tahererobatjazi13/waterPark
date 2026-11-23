@@ -846,5 +846,16 @@ class AddEditOrganizationViewModel @Inject constructor(
         }
     }
 
+    fun updateAttachmentMetadata(index: Int, newFileType: Int, newDescription: String) {
+        val currentList = _uiState.value.images.toMutableList()
+        if (index in currentList.indices) {
+            val currentItem = currentList[index]
+            currentList[index] = currentItem.copy(
+                fileType = newFileType,
+                description = newDescription
+            )
+            _uiState.update { it.copy(images = currentList) }
+        }
+    }
 
 }

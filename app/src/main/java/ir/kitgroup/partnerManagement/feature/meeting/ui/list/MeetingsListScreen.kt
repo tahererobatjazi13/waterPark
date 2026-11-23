@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,6 +72,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.MeetingWithDetail
 import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
@@ -87,6 +91,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
+import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardViewModel
 
 @Composable
 fun MeetingsListScreen(
@@ -94,7 +99,8 @@ fun MeetingsListScreen(
     onAddMeetingClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MeetingsListViewModel = hiltViewModel(),
-    sessionViewModel: SessionViewModel = hiltViewModel()
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    dashboardViewModel: DashboardViewModel = hiltViewModel()
 ) {
     val allMeetings by viewModel.meetings.collectAsState()
     val appColors = LocalPartnerManagementColors.current
@@ -104,7 +110,9 @@ fun MeetingsListScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedStartDate by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedStatus by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedStatus by rememberSaveable {
+        mutableStateOf<Int?>(MeetingStatus.PLANNED.id)
+    }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val roleCode by sessionViewModel.roleCode.collectAsState()
@@ -113,6 +121,20 @@ fun MeetingsListScreen(
 
     val context = LocalContext.current
     val snackBarHostState = remember { SnackbarHostState() }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                dashboardViewModel.onReceiveDataClick()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(viewModel.uiEvent) {
         viewModel.uiEvent.collect { event ->
@@ -397,14 +419,16 @@ private fun MeetingFiltersRow(
 
                     ExposedDropdownMenu(
                         expanded = statusExpanded,
-                        onDismissRequest = { statusExpanded = false }
+                        onDismissRequest = { statusExpanded = false },
+                        containerColor = appColors.cardBackground
                     ) {
                         statusOptions.forEach { status ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
                                         text = stringResource(id = status.titleRes),
-                                        style = typography.labelMedium
+                                        style = typography.labelMedium,
+                                        color = appColors.textPrimary
                                     )
                                 },
                                 onClick = {

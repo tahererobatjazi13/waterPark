@@ -217,7 +217,13 @@ fun AddEditOrganizationScreen(
                 )
                 imagePickerLauncher.launch(mimeTypes)
             },
-
+            onEditImageClick = { index, updatedItem ->
+                viewModel.updateAttachmentMetadata(
+                    index = index,
+                    newFileType = updatedItem.fileType,
+                    newDescription = updatedItem.description.orEmpty()
+                )
+            },
             onRemoveImageClick = { index, item ->
                 if (item.uploadedFileId.isNullOrBlank()) {
                     // فقط لوکال انتخاب شده
@@ -270,6 +276,7 @@ fun AddOrganizationContent(
     onRegionSelected: (String) -> Unit,
     onSelectLocationClick: () -> Unit,
     onAddImageClick: () -> Unit,
+    onEditImageClick: (Int, OrganizationImageItem) -> Unit,
     onRemoveImageClick: (Int, OrganizationImageItem) -> Unit,
 ) {
     val scrollState = rememberScrollState()
@@ -342,6 +349,7 @@ fun AddOrganizationContent(
             isEditMode = isEditMode,
             deletingFileId = uiState.isDeletingAttachmentId,
             onAddImage = onAddImageClick,
+            onEditImage = onEditImageClick,
             onRemoveImage = onRemoveImageClick
         )
 

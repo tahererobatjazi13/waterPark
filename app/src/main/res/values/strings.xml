@@ -160,6 +160,7 @@
     <string name="action_confirm">تایید</string>
     <string name="action_confirm_location">تایید موقعیت</string>
     <string name="label_map">نقشه</string>
+    <string name="label_tracking">رهگیری ویزیتورها</string>
     <string name="label_reports">گزارشات</string>
     <string name="label_advertising_stands">استندهای تبلیغاتی</string>
     <string name="label_managing_stands_items">مدیریت استندهای تبلیغاتی</string>
@@ -433,6 +434,7 @@
     <string name="status_inactive">غیرفعال</string>
     <string name="status_suspend">معلق</string>
     <string name="status_suspended">تعلیق شده</string>
+    <string name="status_inactive_suspended">تعلیق/غیرفعال</string>
     <string name="status_closed">بسته شده</string>
     <string name="status_yellow">زرد فعال</string>
     <string name="status_orange">ارجاع فوری</string>
@@ -594,6 +596,43 @@
     <string name="placeholder_empty_value">—</string>
     <string name="label_advanced_report_title">گزارش فعالیت ها در بازه زمانی</string>
     <string name="label_fetch_data">دریافت اطلاعات</string>
+
+    <string name="label_tracking_title">ردیابی مسیر</string>
+    <string name="desc_tracking_on">موقعیت شما در حال ثبت است</string>
+    <string name="desc_tracking_off">برای شروع کار، ردیابی را فعال کنید</string>
+    <string name="label_start_work">شروع کار</string>
+    <string name="label_end_work">پایان کار</string>
+    <string name="label_attendance_show_list">لیست تردد</string>
+    <string name="label_attendance_history_title">لیست تردد‌ها</string>
+    <string name="desc_attendance_history_empty">هنوز ترددی ثبت نشده است</string>
+
+    <string name="desc_attendance_has_location">با موقعیت مکانی</string>
+    <string name="desc_attendance_no_location">بدون موقعیت مکانی</string>
+    <string name="label_attendance_title">ثبت تردد کاری</string>
+
+    <string name="desc_work_not_started">
+    برای ثبت ساعت شروع فعالیت کاری اقدام کنید.
+</string>
+
+    <string name="desc_work_started">
+    شروع فعالیت کاری شما ثبت شده است.
+</string>
+
+    <string name="label_attendance_register_loading">در حال ثبت...</string>
+    //attachment type
+    <string name="label_tracking_auto_title">ردیابی خودکار مسیر</string>
+    <string name="desc_tracking_auto_active">ردیابی فعال است (۰۸:۰۰ تا ۱۷:۰۰)</string>
+    <string name="desc_tracking_auto_inactive">ردیابی فقط بین ساعت ۰۸:۰۰ تا ۱۷:۰۰ فعال است</string>
+    <string name="label_attendance_card_title">ثبت تردد</string>
+    <string name="label_attendance_register_in">ثبت ورود</string>
+    <string name="label_attendance_register_out">ثبت خروج</string>
+    <string name="desc_attendance_none">امروز تردد ثبت نشده است</string>
+    <string name="desc_attendance_last">آخرین تردد: %1$s (%2$s) — تعداد امروز: %3$s</string>
+    <string name="label_attendance_type_in">ورود</string>
+    <string name="label_attendance_type_out">خروج</string>
+    <string name="msg_attendance_saved">تردد ثبت شد</string>
+    <string name="msg_attendance_saved_no_location">تردد ثبت شد (بدون موقعیت مکانی)</string>
+    <string name="msg_attendance_no_visitor">شناسه ویزیتور یافت نشد</string>
 
     // nav
     <string name="nav_dashboard">داشبورد</string>
