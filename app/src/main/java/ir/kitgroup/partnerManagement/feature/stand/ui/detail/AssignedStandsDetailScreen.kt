@@ -93,31 +93,54 @@ fun AssignedStandsDetailScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(innerPadding)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
+                    top = 16.dp,
                     bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item(key = "header") { AssignmentHeaderCard(detail) }
-                item(key = "info") { AssignmentInformationCard(detail) }
+                item(key = "header") {
+                    AssignmentHeaderCard(detail)
+                }
+
+                item(key = "info") {
+                    AssignmentInformationCard(detail)
+                }
 
                 item(key = "assigned_stand_header") {
-                    SectionTitle(title = stringResource(R.string.label_allocated_stands))
+                    SectionTitle(
+                        title = stringResource(R.string.label_allocated_stands)
+                    )
                 }
 
                 item(key = "assigned_stand_item") {
                     if (detail.standType != null) {
-                        AssignedStandItemCard(detail.standType, standCount)
+                        AssignedStandItemCard(
+                            detail.standType,
+                            standCount
+                        )
                     } else {
                         EmptyAllocatedItemsCard()
                     }
                 }
 
-                assignedStand.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                    item(key = "desc") { AssignmentDescriptionCard(desc) }
-                }
+                assignedStand.description
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { desc ->
+                        item(key = "desc") {
+                            Spacer(Modifier.height(12.dp))
+
+                            SectionTitle(
+                                stringResource(R.string.label_description)
+                            )
+
+                            Spacer(Modifier.height(8.dp))
+
+                            CustomDescriptionCard(desc)
+                        }
+                    }
             }
 
             if (showStatusChangeDialog) {
@@ -339,41 +362,6 @@ private fun AssignedStandItemCard(item: StandTypeEntity, count: Int) {
                     color = colors.onPrimaryContainer
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun AssignmentDescriptionCard(desc: String) {
-    val appColors = LocalPartnerManagementColors.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = appColors.cardBackground),
-        border = BorderStroke(0.7.dp, appColors.border)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    Icons.Default.Description,
-                    null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    stringResource(R.string.label_description),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = appColors.textPrimary
-                )
-            }
-            Text(desc, style = typography.bodyMedium, color = appColors.textSecondary)
         }
     }
 }

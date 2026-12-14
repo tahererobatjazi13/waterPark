@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,20 +33,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ir.kitgroup.partnerManagement.R
-import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CenterInfoScreen(
     modifier: Modifier = Modifier,
-    viewModel: SessionViewModel = hiltViewModel()
+    viewModel: CenterInfoViewModel  = hiltViewModel()
 ) {
-    val centerName by viewModel.centerName.collectAsState()
-    val centerBrandName by viewModel.centerBrandName.collectAsState()
-    val centerPhone by viewModel.centerPhone.collectAsState()
-    val centerSupportPhone by viewModel.centerSupportPhone.collectAsState()
-    val centerAddress by viewModel.centerAddress.collectAsState()
-    val centerWebsite by viewModel.centerWebsite.collectAsState()
+    val centerInfo by viewModel.centerInfo.collectAsStateWithLifecycle()
 
     val appColors = LocalPartnerManagementColors.current
     val emptyPlaceholder = stringResource(R.string.placeholder_empty_value)
@@ -62,33 +56,33 @@ fun CenterInfoScreen(
     ) {
 
         CenterTitleCard(
-            name = centerName.orEmpty(),
-            brandName = centerBrandName.orEmpty(),
+            name = centerInfo?.centerName.orEmpty(),
+            brandName = centerInfo?.brandName.orEmpty(),
             fallbackText = emptyPlaceholder
         )
 
         CenterInfoRow(
             icon = Icons.Default.Call,
             label = stringResource(R.string.label_phone_number),
-            value = centerPhone.orEmpty().ifBlank { emptyPlaceholder }
+            value = centerInfo?.phone.orEmpty().ifBlank { emptyPlaceholder }
         )
 
         CenterInfoRow(
             icon = Icons.Default.SupportAgent,
             label = stringResource(R.string.label_support_phone),
-            value = centerSupportPhone.orEmpty().ifBlank { emptyPlaceholder }
+            value = centerInfo?.supportPhone.orEmpty().ifBlank { emptyPlaceholder }
         )
 
         CenterInfoRow(
             icon = Icons.Default.LocationOn,
             label = stringResource(R.string.label_address),
-            value = centerAddress.orEmpty().ifBlank { emptyPlaceholder }
+            value = centerInfo?.address.orEmpty().ifBlank { emptyPlaceholder }
         )
 
         CenterInfoRow(
             icon = Icons.Default.Language,
             label = stringResource(R.string.label_website),
-            value = centerWebsite.orEmpty().ifBlank { emptyPlaceholder }
+            value = centerInfo?.webSite.orEmpty().ifBlank { emptyPlaceholder }
         )
     }
 }

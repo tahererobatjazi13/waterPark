@@ -6,6 +6,7 @@ sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object Login : Screen("login")
     data object Map : Screen("map")
+
     data object VisitorRoute : Screen("visitor_route")
     data object VisitorRouteDate : Screen("visitor_route_date/{visitorId}/{name}") {
         fun createRoute(id: String, name: String) =
@@ -15,7 +16,22 @@ sealed class Screen(val route: String) {
     data object Settings : Screen("settings")
     data object ThemeMode : Screen("themeMode")
     data object CenterInfo : Screen("center_info")
-    data object AttendanceHistory : Screen("attendance_history")
+    data object AttendanceHistory :
+        Screen("attendance_history?visitorId={visitorId}") {
+
+        fun createRoute(visitorId: String? = null): String {
+            return if (visitorId.isNullOrBlank()) {
+                "attendance_history"
+            } else {
+                "attendance_history?visitorId=${android.net.Uri.encode(visitorId)}"
+            }
+        }
+    }
+
+    data object AttendanceLocation : Screen("attendance_location/{lat}/{lng}") {
+        fun createRoute(lat: Double, lng: Double) = "attendance_location/$lat/$lng"
+    }
+
     data object DashboardReportFilter : Screen("dashboard_report_filter")
 
     // Organization
@@ -290,16 +306,43 @@ sealed class Screen(val route: String) {
     }
 
     object VisitorRouteMap {
-        const val route =
-            "visitor_route_map/{visitorId}/{from}/{to}"
+        const val route = "visitor_route_map/{visitorId}/{from}/{to}/{type}"
+
+        fun createRoute(visitorId: String, from: Long, to: Long, type: String): String =
+            "visitor_route_map/${android.net.Uri.encode(visitorId)}/$from/$to/$type"
+    }
+
+
+    data object AddEditRequest :
+        Screen("add_request?visitorRequestId={visitorRequestId}") {
 
         fun createRoute(
-            visitorId: String,
-            from: Long,
-            to: Long
+            visitorRequestId: String? = null,
         ): String {
-            return "visitor_route_map/$visitorId/$from/$to"
+            val params = mutableListOf<String>()
+            if (!visitorRequestId.isNullOrBlank()) {
+                params.add("visitorRequestId=$visitorRequestId")
+            }
+
+            return if (params.isEmpty()) {
+                "add_request"
+            } else {
+                "add_request?${params.joinToString("&")}"
+            }
         }
     }
 
+    data object RequestDetail : Screen("Request_detail/{visitorRequestId}") {
+        fun createRoute(visitorRequestId: String): String {
+            return "Request_detail/$visitorRequestId"
+        }
+    }
+
+    data object OrganizationLocation :
+        Screen("organization_location/{lat}/{lng}") {
+
+        fun createRoute(lat: Double, lng: Double): String {
+            return "organization_location/$lat/$lng"
+        }
+    }
 }

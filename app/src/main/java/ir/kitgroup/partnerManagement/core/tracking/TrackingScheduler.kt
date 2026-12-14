@@ -5,17 +5,43 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import javax.inject.Inject
+import javax.inject.Singleton
 
-object TrackingScheduler {
-    private const val REQ_START = 2001
-    private const val REQ_STOP = 2002
+/**
+ * مدیریت Alarm برای شروع/پایان خودکار ردیابی
+ * از ساعت‌های کاری کاربر (startTime/endTime) استفاده می‌کند
+ */
+@Singleton
+class TrackingScheduler @Inject constructor(
+    private val trackingWindow: TrackingWindow
+) {
+    private companion object {
+        const val REQ_START = 2001
+        const val REQ_STOP = 2002
+    }
 
-    /** آلارم شروع (۰۸:۰۰) و پایان (۱۷:۰۰) بعدی را تنظیم می‌کند؛ هر بار که یکی اجرا شد دوباره صدا زده می‌شود */
-    fun rescheduleAll(context: Context) {
-        schedule(context, REQ_START, TrackingAlarmReceiver.ACTION_ALARM_START,
-            TrackingWindow.nextOccurrence(TrackingWindow.START_MIN))
-        schedule(context, REQ_STOP, TrackingAlarmReceiver.ACTION_ALARM_STOP,
-            TrackingWindow.nextOccurrence(TrackingWindow.END_MIN))
+    /** 
+     * آلارم شروع و پایان بعدی را براساس ساعت‌های کاری کاربر تنظیم می‌کند
+     * هر بار که یکی اجرا شد دوباره صدا زده می‌شود
+     */
+    suspend fun rescheduleAll(context: Context) {
+        val startTime = trackingWindow.nextStartTime()
+        val endTime = trackingWindow.nextEndTime()
+
+        schedule(
+            context, 
+            REQ_START, 
+            TrackingAlarmReceiver.ACTION_ALARM_START,
+            startTime
+        )
+        
+        schedule(
+            context, 
+            REQ_STOP, 
+            TrackingAlarmReceiver.ACTION_ALARM_STOP,
+            endTime
+        )
     }
 
     private fun schedule(context: Context, requestCode: Int, action: String, triggerAt: Long) {

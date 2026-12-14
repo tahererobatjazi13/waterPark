@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import ir.kitgroup.partnerManagement.core.ui.util.AttendanceType
 import ir.kitgroup.partnerManagement.core.ui.util.DateTimeParts
 
 @Entity(
@@ -14,17 +15,22 @@ data class AttendanceEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val visitorId: String,
-    /** "IN" یا "OUT" */
-    val type: String,
-    val timestamp: Long,
+    val attendanceType: Int = AttendanceType.ENTRY.value,
+
+    val timestamp: Long = System.currentTimeMillis(),
+
     @ColumnInfo(defaultValue = "")
     val date: String = DateTimeParts.date(timestamp),
+
     @ColumnInfo(defaultValue = "")
     val time: String = DateTimeParts.time(timestamp),
-    val lat: Double? = null,
-    val lng: Double? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val synced: Boolean = false
 ) {
+    val type: String
+        get() = if (attendanceType == AttendanceType.ENTRY.value) TYPE_IN else TYPE_OUT
+
     companion object {
         const val TYPE_IN = "IN"
         const val TYPE_OUT = "OUT"

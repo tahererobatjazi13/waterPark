@@ -1,6 +1,5 @@
 package ir.kitgroup.partnerManagement.service
 
-import ir.kitgroup.partnerManagement.core.tracking.TrackingWindow
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,39 +18,53 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.database.dao.LocationPointDao
 import ir.kitgroup.partnerManagement.core.database.entity.LocationPointEntity
+import ir.kitgroup.partnerManagement.core.tracking.TrackingWindow
 import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import android.net.Uri
-import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
-import androidx.activity.compose.ManagedActivityResultLauncher
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.compose.runtime.produceState
-import kotlinx.coroutines.delay
-import java.util.Calendar
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class TrackingService : Service() {
+
     @Inject
     lateinit var locationPointDao: LocationPointDao
-   @Inject
+
+    @Inject
+    lateinit var appConfigDao: AppConfigDao
+
+    @Inject
     lateinit var mainPreferences: MainPreferences
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    lateinit var trackingWindow: TrackingWindow
 
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var locationManager: LocationManager
 
-    // هر نقطه‌ی جدید از GPS یا شبکه به اینجا می‌رسد
-    private val locationListener = LocationListener { location -> onNewLocation(location) }
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            onNewLocation(location)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+
+        override fun onProviderEnabled(provider: String) {
+            Log.d(TAG, "✅ Provider فعال شد: $provider")
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            Log.w(TAG, "⚠️ Provider غیرفعال شد: $provider")
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -60,25 +73,36 @@ class TrackingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // startForeground باید سریع صدا زده شود، وگرنه سیستم سرویس را می‌بندد
         startAsForeground()
 
-        // خارج از بازه‌ی ۰۸ تا ۱۷ سرویس نباید کار کند (به‌جز دستور توقف)
-        if (intent?.action != ACTION_STOP && !TrackingWindow.isInWindow()) {
-            stopTracking()
-            return START_NOT_STICKY
+        serviceScope.launch {
+            if (intent?.action != ACTION_STOP && !trackingWindow.isInWindow()) {
+                stopTracking()
+                return@launch
+            }
+
+            when (intent?.action) {
+                ACTION_STOP -> stopTracking()
+                else -> {
+                    // ۲. خواندن مقادیر کانفیگ از دیتابیس Room
+                    val config = appConfigDao.getConfig()
+
+                    // تبدیل زمان از دقیقه به میلی‌ثانیه (پیش‌فرض ۵ دقیقه)
+                    val timeTrackingMinutes = config?.timeTracking?.toLongOrNull() ?: DEFAULT_TIME_MINUTES
+                    val minTimeMs = timeTrackingMinutes * 60 * 1000L
+
+                    // تبدیل مسافت به متر (پیش‌فرض ۳۰ متر)
+                    val minDistanceM = config?.distanceTracking?.toFloatOrNull() ?: DEFAULT_DISTANCE_M
+
+                    // ۳. راه‌اندازی ردیابی در Main Thread با مقادیر دیتابیس
+                    withContext(Dispatchers.Main) {
+                        startTracking(minTimeMs, minDistanceM)
+                    }
+                }
+            }
         }
 
-        return when (intent?.action) {
-            ACTION_STOP -> {
-                stopTracking()
-                START_NOT_STICKY
-            }
-            else -> {
-                startTracking()
-                START_STICKY
-            }
-        }
+        return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -89,7 +113,6 @@ class TrackingService : Service() {
         super.onDestroy()
     }
 
-
     private fun startAsForeground() {
         ServiceCompat.startForeground(
             this,
@@ -99,27 +122,43 @@ class TrackingService : Service() {
         )
     }
 
-    private fun startTracking() {
+    // متد اصلاح شده با دریافت مقادیر داینامیک
+    private fun startTracking(minTimeMs: Long, minDistanceM: Float) {
         if (!hasLocationPermission()) {
-            Log.w(TAG, "مجوز مکان داده نشده است")
+            Log.w(TAG, "❌ مجوز مکان داده نشده است")
             stopSelf()
             return
         }
 
-        // GPS و شبکه هر دو فعال می‌شوند، چون Google Play Services در ایران قابل اعتماد نیست
-        // زمان حداقل ۳۰ ثانیه و مسافت حداقل ۱۰ متر بین دو به‌روزرسانی
+        Log.d(TAG, "✅ شروع ردیابی با مقادیر دیتابیس - فاصله زمانی: ${minTimeMs / 1000} ثانیه (${minTimeMs / 60000} دقیقه), فاصله مکانی: $minDistanceM متر")
+
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        providers.filter { locationManager.isProviderEnabled(it) }.forEach { provider ->
+        val enabledProviders = providers.filter { locationManager.isProviderEnabled(it) }
+
+        Log.d(TAG, "📡 Providers فعال: ${enabledProviders.joinToString()}")
+
+        if (enabledProviders.isEmpty()) {
+            Log.e(TAG, "❌ هیچ Location Provider فعالی وجود ندارد!")
+            stopSelf()
+            return
+        }
+
+        // حذف لیسنرهای قبلی جهت جلوگیری از رجیستر تکراری در شروع مجدد
+        locationManager.removeUpdates(locationListener)
+
+        enabledProviders.forEach { provider ->
             locationManager.requestLocationUpdates(
                 provider,
-                MIN_TIME_MS,
-                MIN_DISTANCE_M,
+                minTimeMs,
+                minDistanceM,
                 locationListener,
                 Looper.getMainLooper()
             )
+            Log.d(TAG, "✅ Location updates برای $provider فعال شد")
         }
-        LocationSyncScheduler.schedulePeriodic(this)
 
+        LocationSyncScheduler.schedulePeriodic(this)
+        Log.d(TAG, "✅ Sync scheduler راه‌اندازی شد")
     }
 
     private fun stopTracking() {
@@ -131,17 +170,34 @@ class TrackingService : Service() {
     }
 
     private fun onNewLocation(location: Location) {
-        // نقطه‌های کم‌دقت (مثلاً از شبکه) ذخیره نمی‌شوند
-        if (location.accuracy > MAX_ACCURACY_M) return
-        // نقطه‌ی خارج از بازه‌ی مجاز ذخیره نمی‌شود
-        if (!TrackingWindow.isInWindow()) return
+        Log.d(TAG, "📍 موقعیت جدید دریافت شد: lat=${location.latitude}, lng=${location.longitude}, accuracy=${location.accuracy}m")
+
+        if (location.accuracy > MAX_ACCURACY_M) {
+            Log.w(TAG, "❌ موقعیت رد شد؛ دقت ${location.accuracy} متر است")
+            return
+        }
+
+        Log.d(TAG, "✅ موقعیت برای ذخیره‌سازی پذیرفته شد")
 
         serviceScope.launch {
-            val visitorId = mainPreferences.getVisitorId()
-            if (visitorId.isBlank()) return@launch
+            val inWindow = trackingWindow.isInWindow()
+            Log.d(TAG, "🕐 بررسی بازه کاری: $inWindow")
 
-            locationPointDao.insert(
-                LocationPointEntity(
+            if (!inWindow) {
+                Log.w(TAG, "⚠️ خارج از بازه کاری - نقطه ذخیره نشد")
+                return@launch
+            }
+
+            val visitorId = mainPreferences.getVisitorId()
+            Log.d(TAG, "👤 VisitorId: '$visitorId'")
+
+            if (visitorId.isBlank()) {
+                Log.e(TAG, "❌ VisitorId خالی است - نقطه ذخیره نشد!")
+                return@launch
+            }
+
+            try {
+                val entity = LocationPointEntity(
                     visitorId = visitorId,
                     lat = location.latitude,
                     lng = location.longitude,
@@ -150,11 +206,18 @@ class TrackingService : Service() {
                     bearing = location.bearing,
                     timestamp = location.time
                 )
-            )
+
+                val id = locationPointDao.insert(entity)
+                Log.i(TAG, "✅ نقطه با موفقیت ذخیره شد - ID: $id")
+
+                val unsyncedCount = locationPointDao.getUnsynced(1000).size
+                Log.d(TAG, "📊 تعداد نقاط ارسال‌نشده: $unsyncedCount")
+
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ خطا در ذخیره نقطه: ${e.message}", e)
+            }
         }
     }
-
-
 
     private fun hasLocationPermission(): Boolean {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -182,12 +245,13 @@ class TrackingService : Service() {
     companion object {
         const val ACTION_START = "ir.kitgroup.partnerManagement.action.START_TRACKING"
         const val ACTION_STOP = "ir.kitgroup.partnerManagement.action.STOP_TRACKING"
-
         private const val TAG = "TrackingService"
         private const val CHANNEL_ID = "tracking_channel"
         private const val NOTIFICATION_ID = 1001
-        private const val MIN_TIME_MS = 30_000L
-        private const val MIN_DISTANCE_M = 10f
-        private const val MAX_ACCURACY_M = 50f
+
+        // مقادیر Fallback در صورت خالی بودن دیتابیس
+        private const val DEFAULT_TIME_MINUTES = 5L
+        private const val DEFAULT_DISTANCE_M = 30f
+        private const val MAX_ACCURACY_M = 150f
     }
 }

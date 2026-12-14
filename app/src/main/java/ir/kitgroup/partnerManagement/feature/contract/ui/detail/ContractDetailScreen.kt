@@ -119,14 +119,13 @@ fun ContractDetailScreen(
                 }
             },
             onDateSelected = { date ->
-                selectedTerminationDate =
-                    "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(
-                            Locale.US,
-                            "%02d",
-                            date.day
-                        )
-                    }"
+                selectedTerminationDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
                 showTerminationDatePicker = false
                 showConfirmationDialog = true
             }

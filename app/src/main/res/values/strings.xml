@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">مدیریت شریک های تجاری</string>
+
+    <!-- Labels -->
     <string name="label_username">نام کاربری</string>
     <string name="label_password">رمز عبور</string>
     <string name="label_login">ورود</string>
@@ -8,10 +10,12 @@
     <string name="label_meeting">بازدید / قرار ملاقات</string>
     <string name="label_cards_list">لیست کارت ها</string>
     <string name="label_meeting_details">جزییات بازدید</string>
+    <string name="label_request_details">جزییات درخواست</string>
     <string name="label_details">جزییات</string>
     <string name="label_personal_code">کد بازاریاب / پرسنلی</string>
     <string name="label_contact_number">شماره تماس</string>
     <string name="label_user_role">نقش کاربری</string>
+    <string name="label_visitor_type">نوع ویزیتور</string>
     <string name="label_settings">تنظیمات</string>
     <string name="label_setting_theme">تنظیمات تم</string>
     <string name="label_log_out_account">خروج از حساب کاربری</string>
@@ -53,7 +57,6 @@
     <string name="label_national_id">شناسه ملی</string>
     <string name="label_capacity">ظرفیت (تعداد نفر)</string>
     <string name="label_ticket_sale_count_history">تعداد فروش در شروع سیستم</string>
-
     <string name="label_customer_capacity">ظرفیت یا پتانسیل مشتری</string>
     <string name="label_date_time">تاریخ و ساعت</string>
     <string name="label_start_date">تاریخ شروع</string>
@@ -75,7 +78,6 @@
     <string name="label_gps_success_msg">موقعیت مکانی با GPS ثبت شد</string>
     <string name="label_summary_title">خلاصه فعالیت ها</string>
     <string name="label_total_assigned_stands">استندهای تخصیص‌یافته</string>
-
     <string name="label_type_assigned_stands">انواع استندهای تعریف‌شده</string>
     <string name="label_total_assigned_serials">سریال‌های اختصاص ‌یافته</string>
     <string name="label_total_warnings_registered">تذکرهای ثبت‌شده</string>
@@ -87,13 +89,14 @@
     <string name="label_total_orange_organization">سازمان‌ها با ارجاع فوری</string>
     <string name="label_total_using_serials">سریال‌های مصرف  شده</string>
     <string name="label_total_canceled_serials">سریال‌های ابطال شده</string>
-
     <string name="label_phone_calls">تماس‌های تلفنی</string>
     <string name="label_delivered_referrals">معرفی‌نامه‌های تحویلی</string>
     <string name="label_in_person_visits">بازدیدهای حضوری</string>
     <string name="label_shortcut_title">میانبر ثبت فعالیت</string>
     <string name="label_register_visit_physical">ثبت بازدید حضوری</string>
     <string name="label_register_visit">ثبت بازدید</string>
+    <string name="label_visitor_request">ثبت درخواست</string>
+    <string name="label_visitor_request_update">ویرایش درخواست</string>
     <string name="label_add_new_organization">افزودن سازمان جدید</string>
     <string name="label_schedule_title">برنامه بازدید امروز</string>
     <string name="label_confirm">تایید</string>
@@ -140,27 +143,25 @@
     <string name="label_pick_date">انتخاب تاریخ</string>
     <string name="label_image_gallery">گالری تصویر</string>
     <string name="label_deactivation">غیرفعال‌سازی</string>
-
+    <string name="label_count_present_customer">تعداد مشتری حاضر در سازمان</string>
     <string name="label_determination_status_serial">تغییر وضعیت سریال</string>
     <string name="label_determination_status_stand">تغییر وضعیت استند</string>
     <string name="label_determination_status_meeting">تغییر وضعیت بازدید</string>
+    <string name="label_determination_status_request">تغییر وضعیت درخواست</string>
     <string name="label_change_status">تغییر وضعیت</string>
     <string name="label_determination_organization_status">تعیین وضعیت سازمان</string>
     <string name="label_edit_organization">ویرایش سازمان</string>
     <string name="label_quick_access">دسترسی سریع</string>
     <string name="label_retrieving_phone_current_location">در حال دریافت موقعیت فعلی گوشی...</string>
     <string name="label_location_map">انتخاب موقعیت روی نقشه</string>
+    <string name="label_current_location_map">نمایش موقعیت روی نقشه</string>
     <string name="label_organization_location">موقعیت سازمان</string>
     <string name="label_location_selected">موقعیت انتخاب شده</string>
-    <string name="msg_location_not_selected">هنوز موقعیت سازمان روی نقشه انتخاب نشده است</string>
     <string name="label_change_location">تغییر موقعیت</string>
-    <string name="label_latitude_longitude">عرض: %1$s  |  طول: %2$s</string>
-    <string name="location_current">موقعیت فعلی</string>
-    <string name="location_organization">موقعیت سازمان</string>
-    <string name="action_confirm">تایید</string>
-    <string name="action_confirm_location">تایید موقعیت</string>
+    <string name="label_latitude_longitude">عرض: %1$s | طول: %2$s</string>
     <string name="label_map">نقشه</string>
     <string name="label_tracking">رهگیری ویزیتورها</string>
+    <string name="label_attendance_visitor">تردد ویزیتورها</string>
     <string name="label_reports">گزارشات</string>
     <string name="label_advertising_stands">استندهای تبلیغاتی</string>
     <string name="label_managing_stands_items">مدیریت استندهای تبلیغاتی</string>
@@ -174,6 +175,7 @@
     <string name="label_assignment_mode">ماهیت اختصاص</string>
     <string name="label_visit_type">نوع بازدید</string>
     <string name="label_visit_subject">موضوع بازدید</string>
+    <string name="label_visit_request">موضوع درخواست</string>
     <string name="label_visit_Scheduled_date">تاریخ برنامه‌ریزی شده</string>
     <string name="label_recipient_name">نام گیرنده</string>
     <string name="label_card_number">شماره کارت</string>
@@ -214,7 +216,6 @@
     <string name="label_create_contract">ثبت قرارداد</string>
     <string name="label_active_contract">قرارداد فعال</string>
     <string name="label_active_visitor">ویزیتور فعال</string>
-
     <string name="label_create_organization">ثبت سازمان</string>
     <string name="label_report_registered_observation">ثبت‌شده در گزارش بازدید (مشاهده)</string>
     <string name="label_report_cooperation_agreement"> گزارش لیست قرارداد همکاری ها</string>
@@ -316,22 +317,72 @@
     <string name="label_organization_type_required">نوع سازمان الزامی است</string>
     <string name="label_city_name_required">نام شهر الزامی است</string>
     <string name="label_region_name_required">نام منطقه الزامی است</string>
-
     <string name="label_visit_code">کد بازدید: %1$s</string>
     <string name="label_visit_date">تاریخ بازدید: %1$s</string>
     <string name="label_visit_result">نتیجه / توضیحات: %1$s</string>
     <string name="label_visit_status_done">انجام‌شده</string>
     <string name="label_visit_status_planned">برنامه‌ریزی‌شده</string>
     <string name="label_visit_status_canceled">لغوشده</string>
-
     <string name="label_operation_for_this_visit">عملیات برای این بازدید</string>
-
     <string name="label_has_warnings">دارای تذکر</string>
     <string name="label_offer_main_information">اطلاعات اصلی</string>
     <string name="label_offer_commission_information">اطلاعات پورسانت</string>
     <string name="label_offer_discount_information">اطلاعات تخفیف</string>
     <string name="label_offer_plan_header">هدر طرح</string>
     <string name="label_validity_period">دوره اعتبار</string>
+    <string name="label_request_number">شماره درخواست</string>
+    <string name="label_request_name">نام درخواست کننده</string>
+    <string name="label_subject_type">نوع موضوع</string>
+    <string name="label_organization">نام سازمان</string>
+    <string name="label_approved_by">تایید شده توسط</string>
+    <string name="label_request_date">تاریخ و زمان درخواست</string>
+    <string name="label_document">مستندات / شرح</string>
+    <string name="label_visit_scheduled_date">تاریخ برنامه‌ریزی شده</string>
+    <string name="label_rejection_reason">دلیل رد درخواست</string>
+    <string name="label_person_full_name_required">نام و نام خانوادگی شخص را وارد کنید.</string>
+    <string name="label_organization_role_required">نقش شخص در سازمان را انتخاب کنید.</string>
+    <string name="label_untitled">بدون عنوان</string>
+    <string name="label_unknown">نامشخص</string>
+    <string name="label_not_available">—</string>
+    <string name="label_zero">0</string>
+    <string name="label_serial_number_value">سریال: %1$s</string>
+    <string name="label_ticket_product_title">%1$d. %2$s</string>
+    <string name="label_total_used_count">تعداد کل / قطعی:</string>
+    <string name="label_total_amount">مبلغ کل:</string>
+    <string name="label_price_with_currency">%1$s ریال</string>
+    <string name="label_usage_date">تاریخ صدور سند:</string>
+    <string name="label_time">ساعت:</string>
+    <string name="label_ticket_issue_details">جزئیات بلیط صادر شده</string>
+    <string name="label_close">بستن</string>
+    <string name="label_product_service_title">کالا و خدمات مرتبط</string>
+    <string name="label_serial_number">سریال بلیط</string>
+    <string name="label_issue_type">نوع صدور</string>
+    <string name="label_issue_number">شماره صدور</string>
+    <string name="label_customer">مشتری</string>
+    <string name="label_customer_type">نوع مشتری</string>
+    <string name="label_ticket_status">وضعیت سریال/بلیط</string>
+    <string name="label_usage_status">وضعیت سند</string>
+    <string name="label_usage_datetime">تاریخ و زمان صدور سند</string>
+    <string name="label_datetime_value">%1$s - ساعت %2$s</string>
+    <string name="label_approval_date">تاریخ تایید سند</string>
+    <string name="label_request_approval_date">تاریخ تایید/عدم تایید</string>
+    <string name="label_total_count">تعداد کل</string>
+    <string name="label_actual_used_count">تعداد قطعی</string>
+    <string name="label_unit_price">قیمت پایه</string>
+    <string name="label_discount_value">%1$s ریال (%2$s%%)</string>
+    <string name="label_net_price">مبلغ نهایی</string>
+    <string name="label_total_paid">مبلغ کل</string>
+    <string name="label_unit_commission">مبلغ پورسانت</string>
+    <string name="label_total_commission">پورسانت محاسبه شده</string>
+    <string name="label_file_specifications">مشخصات فایل</string>
+    <string name="label_type">نوع</string>
+    <string name="label_confirm_and_add">تایید و افزودن</string>
+
+    <string name="location_current">موقعیت فعلی</string>
+    <string name="location_organization">موقعیت سازمان</string>
+    <string name="action_confirm">تایید</string>
+    <string name="action_confirm_location">تایید موقعیت</string>
+    <string name="action_attendance_location">موقعیت تردد</string>
 
     //organization type
     <string name="organization_type_hotel">هتل</string>
@@ -408,15 +459,11 @@
     <string name="label_send_data">ارسال اطلاعات</string>
     <string name="label_transfer_changes">انتقال تغییرات</string>
     <string name="label_update_data">بروزرسانی داده‌ها</string>
-
+    <string name="label_choose_discount_type">نوع تخفیف را وارد کنید</string>
     <string name="label_category_none">نامشخص</string>
     <string name="label_category_adult">بزرگسال</string>
     <string name="label_category_child">کودک</string>
 
-    <string name="gender_none">-</string>
-    <string name="gender_male">مرد</string>
-    <string name="gender_female">زن</string>
-    <string name="gender_not_required">نیاز نیست</string>
     <string name="label_iran">ایرانی</string>
     <string name="label_foreign">خارجی</string>
     <string name="label_organization_role">نقش شخص در سازمان</string>
@@ -428,6 +475,13 @@
     <string name="value_percent">%1$s٪</string>
     <string name="value_amount_rial">%1$s ریال</string>
 
+
+    //gender
+    <string name="gender_none">-</string>
+    <string name="gender_male">مرد</string>
+    <string name="gender_female">زن</string>
+    <string name="gender_not_required">نیاز نیست</string>
+
     //status
     <string name="status_initial_registration">ثبت اولیه</string>
     <string name="status_active">فعال</string>
@@ -438,9 +492,10 @@
     <string name="status_closed">بسته شده</string>
     <string name="status_yellow">زرد فعال</string>
     <string name="status_orange">ارجاع فوری</string>
-
+    <string name="status_review">در حال بررسی</string>
     <string name="status_planned">برنامه‌ریزی شده</string>
     <string name="status_done">انجام شده</string>
+    <string name="status_done_confirm">تایید/انجام شده</string>
     <string name="status_cancelled">لغو شده</string>
     <string name="status_termination_cooperation">قطع همکاری </string>
     <string name="status_draft">پیش‌نویس</string>
@@ -451,22 +506,21 @@
     <string name="status_issued">صادر شده</string>
     <string name="status_consumed">مصرف شده</string>
     <string name="status_cancellation">ابطال شده</string>
-
+    <string name="status_rejected">رد شده</string>
     <string name="status_allocated_active">فعال/اختصاص داده شده</string>
     <string name="status_quota_exhausted">اتمام سهمیه/بسته شده</string>
-
-
     <string name="status_delivered">تحویل شده</string>
     <string name="status_used">استفاده شده</string>
     <string name="status_blocked">مسدود شده</string>
-
     <string name="status_completed">تکمیل شده</string>
     <string name="status_expired">منقضی شده</string>
 
+    <!-- Visit Types -->
     <string name="visit_type_phone">تلفنی</string>
     <string name="visit_type_planned_in_person">حضوری برنامه‌ریزی شده</string>
     <string name="visit_type_unplanned_in_person">حضوری غیر برنامه‌ریزی شده</string>
     <string name="visit_type_urgent_in_person">حضوری فوری</string>
+    <string name="visit_type_in_person">حضوری</string>
 
     <!-- Display Types -->
     <string name="display_type_print">چاپی</string>
@@ -494,7 +548,7 @@
     <string name="stand_type_branding">برندینگ</string>
     <string name="stand_type_other">سایر</string>
 
-
+    <!-- Assign Types -->
     <string name="assign_type_to_visitor">تخصیص به بازاریاب</string>
     <string name="assign_type_to_organization">تخصیص به سازمان</string>
     <string name="assign_type_return">عودت</string>
@@ -524,7 +578,6 @@
     <string name="settlement_weekly">هفتگی</string>
     <string name="settlement_monthly">ماهیانه</string>
     <string name="settlement_other">سایر</string>
-
 
     //tab
     <string name="tab_organization_basic_info">اطلاعات سازمان</string>
@@ -596,7 +649,9 @@
     <string name="placeholder_empty_value">—</string>
     <string name="label_advanced_report_title">گزارش فعالیت ها در بازه زمانی</string>
     <string name="label_fetch_data">دریافت اطلاعات</string>
+    <string name="label_requester">درخواست کننده: %1$s</string>
 
+    <string name="label_request_number_item">شماره درخواست: %1$s</string>
     <string name="label_tracking_title">ردیابی مسیر</string>
     <string name="desc_tracking_on">موقعیت شما در حال ثبت است</string>
     <string name="desc_tracking_off">برای شروع کار، ردیابی را فعال کنید</string>
@@ -609,7 +664,8 @@
     <string name="desc_attendance_has_location">با موقعیت مکانی</string>
     <string name="desc_attendance_no_location">بدون موقعیت مکانی</string>
     <string name="label_attendance_title">ثبت تردد کاری</string>
-
+    <string name="label_previous_day">روز قبل</string>
+    <string name="label_next_day">روز بعد</string>
     <string name="desc_work_not_started">
     برای ثبت ساعت شروع فعالیت کاری اقدام کنید.
 </string>
@@ -617,7 +673,13 @@
     <string name="desc_work_started">
     شروع فعالیت کاری شما ثبت شده است.
 </string>
-
+    <string name="label_attendance_open">ثبت تردد</string>
+    <string name="label_attendance_next_in">نوبت بعدی: ثبت ورود</string>
+    <string name="label_attendance_next_out">نوبت بعدی: ثبت خروج</string>
+    <string name="label_attendance_history">مشاهده سوابق تردد</string>
+    <string name="label_latest_tracking_visitor_map">آخرین موقعیت ویزیتورها روی نقشه نشان</string>
+    <string name="label_route_by_date_time">مسیریابی براساس تاریخ و زمان</string>
+    <string name="label_routing">مسیر پیموده شده</string>
     <string name="label_attendance_register_loading">در حال ثبت...</string>
     //attachment type
     <string name="label_tracking_auto_title">ردیابی خودکار مسیر</string>
@@ -633,13 +695,22 @@
     <string name="msg_attendance_saved">تردد ثبت شد</string>
     <string name="msg_attendance_saved_no_location">تردد ثبت شد (بدون موقعیت مکانی)</string>
     <string name="msg_attendance_no_visitor">شناسه ویزیتور یافت نشد</string>
+    <!-- عناوین و پیام‌های مربوط به مدیریت تردد -->
+    <string name="title_attendance_management">مدیریت تردد</string>
+
+    <!-- پارامتر اول نوع تردد (ورود/خروج) و پارامتر دوم ساعت ثبت است -->
+    <string name="msg_last_attendance_status">آخرین ثبت: %1$s در ساعت %2$s</string>
+
+    <string name="msg_no_attendance_today">امروز ترددی ثبت نشده است</string>
+
 
     // nav
     <string name="nav_dashboard">داشبورد</string>
     <string name="nav_organizations">سازمان ها</string>
     <string name="nav_meetings">بازدیدها</string>
     <string name="nav_plan_offer">طرح/آفر</string>
-    <string name="nav_profile">پروفایل کاربری</string>
+    <string name="nav_requests">درخواست‌ها</string>
+    <string name="nav_profile">پروفایل</string>
 
 
     // role
@@ -651,33 +722,8 @@
     <string name="role_admin">مدیر سیستم</string>
 
 
-    // message
-    <string name="msg_data_sent_successfully">ارسال اطلاعات با موفقیت انجام شد</string>
-    <string name="msg_data_synced_successfully">اطلاعات با موفقیت دریافت شد</string>
-    <string name="msg_no_visit_found">هیچ بازدیدی برای این سازمان ثبت نشده است</string>
-    <string name="msg_no_allocated_stand_found">هیچ استندی برای این تخصیص ثبت نشده است</string>
-    <string name="msg_no_person_found">هنوز شخصی اضافه نشده است</string>
-    <string name="msg_no_visitor_found">هیچ بازاریابی انتساب داده نشده است</string>
-    <string name="msg_no_stand_found">هیچ استندی تخصیص داده نشده است</string>
-    <string name="msg_no_contract_found">قرداداد همکاری برای این سازمان ثبت نشده است</string>
-    <string name="msg_no_tickets_offers_found">بلیط آفری برای این سازمان ثبت نشده است</string>
-    <string name="msg_no_meeting_register_today">برای امروز برنامه‌ی بازدیدی ثبت نشده است.</string>
-    <string name="msg_no_offers_details_found">هیچ جزئیاتی برای این طرح ثبت نشده است</string>
-    <string name="msg_no_item_found">آیتمی برای نمایش یافت نشد</string>
-    <string name="msg_no_file_found">فایلی یافت نشد</string>
-    <string name="msg_select_one_of_options">یکی از گزینه‌های زیر را انتخاب کنید</string>
-    <string name="msg_delete_message">
-    آیا از حذف «%1$s» مطمئن هستید؟ این عملیات قابل بازگشت نیست.</string>
 
-    <string name="msg_dialog_deactivate_organization">آیا از غیرفعال‌سازی این سازمان اطمینان دارید؟</string>
-    <string name="msg_sync_data_first">لطفاً ابتدا اطلاعات را دریافت (همگام‌سازی) کنید.</string>
-
-    // sample
-    <string name="greeting_text">رضا، خوش آمدی</string>
-    <string name="gps_address_sample">تهران، سعادت آباد، خیابان سرو شرقی</string>
-    <string name="gps_time_sample">۲۴/۰۳/۱۴۰۳ - ۱۰:۳۰</string>
-
-    // hint
+    <!-- Hint -->
     <string name="hint_enter_your_username">نام کاربری خود را وارد کنید</string>
     <string name="hint_enter_your_password">رمز عبور خود را وارد کنید</string>
     <string name="hint_choose_organization_name">نام سازمان را انتخاب کنید</string>
@@ -702,6 +748,7 @@
     <string name="hint_choose_assignment_mode">ماهیت اختصاص را انتخاب کنید</string>
     <string name="hint_choose_visit_type">نوع بازدید را انتخاب کنید</string>
     <string name="hint_enter_visit_subject">موضوع بازدید را وارد کنید</string>
+    <string name="hint_enter_visit_request">موضوع درخواست را وارد کنید</string>
     <string name="hint_enter_stand_name">نام استند را وارد کنید</string>
     <string name="hint_choose_stand_name">نام استند را انتخاب کنید</string>
     <string name="hint_choose_installation_type">نوع نصب را انتخاب کنید</string>
@@ -738,12 +785,13 @@
     <string name="hint_choose_commission_type">نوع  پورسانت را انتخاب کنید</string>
     <string name="hint_enter_commission_percent">درصد پورسانت را انتخاب کنید</string>
     <string name="hint_enter_commission_amount">مبلغ پورسانت را انتخاب کنید</string>
-    <string name="label_choose_discount_type">نوع تخفیف را وارد کنید</string>
     <string name="hint_enter_discount_percent">درصد تخفیف را وارد کنید</string>
     <string name="hint_enter_discount_amount">مبلغ تخفیف را وارد کنید</string>
 
     <string name="hint_choose_city">انتخاب شهر...</string>
     <string name="hint_choose_region">انتخاب منطقه...</string>
+    <string name="hint_count_present_customer">تعداد مشتری را وارد کنید</string>
+    <string name="hint_enter_rejection_reason">دلیل رد درخواست را وارد کنید</string>
 
     // error
     <string name="error_username_required">نام کاربری را وارد کنید</string>
@@ -781,9 +829,9 @@
     <string name="server_address_save_failed">ذخیره آدرس سرور انجام نشد</string>
 
 
+
+    <!-- Errors -->
     <string name="error_server_empty_response">پاسخی از سرور دریافت نشد.</string>
-    <string name="msg_offer_plan_created">طرح با موفقیت ثبت شد.</string>
-    <string name="msg_offer_plan_updated">طرح با موفقیت ویرایش شد.</string>
     <string name="error_offer_name_required">لطفاً نام طرح را وارد کنید.</string>
     <string name="error_offer_plan_create">خطا در ثبت طرح</string>
     <string name="error_offer_plan_update">خطا در ویرایش طرح</string>
@@ -794,10 +842,13 @@
     <string name="msg_offer_detail_plan_created">جزییات طرح با موفقیت ثبت شد.</string>
     <string name="msg_offer_detail_plan_updated">جزییات طرح با موفقیت ویرایش شد.</string>
     <string name="msg_offer_detail_plan_deleted">جزییات طرح با موفقیت حذف شد.</string>
+    <string name="msg_request_deleted">درخواست با موفقیت حذف شد.</string>
     <string name="hint_select_end_date">انتخاب تاریخ پایان اعتبار</string>
 
+    <string name="title_delete_request">حذف درخواست</string>
     <string name="title_delete_offer_detail">حذف سطر طرح</string>
-    <string name="msg_confirm_delete_offer_detail">آیا از حذف این سطر از طرح اطمینان دارید؟ این عملیات قابل بازگشت نیست.</string>
+    <string name="msg_confirm_delete_request">آیا از حذف این سطر از طرح اطمینان دارید؟ این عملیات قابل بازگشت نیست.</string>
+    <string name="msg_confirm_delete_offer_detail">آیا از حذف این درخواست اطمینان دارید؟ این عملیات قابل بازگشت نیست.</string>
     <string name="msg_change_status_success">وضعیت با موفقیت تغییر کرد.</string>
     <string name="error_organization_create">خطا در ثبت سازمان</string>
     <string name="error_organization_update">خطا در ویرایش سازمان</string>
@@ -810,7 +861,12 @@
     <string name="error_contract_terminate">خطا در خاتمه قرارداد</string>
     <string name="error_organization_change_status">خطا درتغییر وضعیت سازمان</string>
     <string name="error_change_status">خطا درتغییر وضعیت </string>
+    <string name="error_delete_request">حذف درخواست ناموفق بود</string>
     <string name="error_select_organization">لطفاً نام سازمان را انتخاب  کنید.</string>
+    <string name="error_rejection_reason_required">وارد کردن دلیل رد درخواست الزامی است.</string>
+
+
+
     <string name="msg_contract_created">قرارداد با موفقیت ثبت شد.</string>
     <string name="msg_contract_updated">قرارداد با موفقیت ویرایش شد.</string>
     <string name="msg_assigned_stand_updated">تخصیص استند با موفقیت ویرایش شد.</string>
@@ -818,6 +874,8 @@
 
     <string name="msg_meeting_created">بازدید با موفقیت ثبت شد.</string>
     <string name="msg_meeting_updated">بازدید با موفقیت ویرایش شد.</string>
+    <string name="msg_request_created">درخواست با موفقیت ثبت شد.</string>
+    <string name="msg_request_updated">درخواست با موفقیت ویرایش شد.</string>
     <string name="msg_contract_terminated">قرارداد با موفقیت خاتمه یافت</string>
     <string name="label_confirm_termination">تأیید خاتمه</string>
     <string name="label_waiting_synchronization">در انتظار همگام سازی</string>
@@ -835,7 +893,14 @@
     <string name="error_change_status_serial_offer">خطا در تغییر وضعیت  تخصیص سریال</string>
     <string name="error_delete_attachment">خطا در حذف فایل</string>
     <string name="msg_attachment_delete_success">"فایل پیوست با موفقیت حذف شد</string>
+    <string name="error_request_create">خطا در ثبت درخواست</string>
+    <string name="error_request_update">خطا در ویرایش درخواست</string>
+    <string name="error_attendance_create">خطا در ثبت تردد</string>
 
+
+    <!-- Messages -->
+    <string name="msg_offer_plan_created">طرح با موفقیت ثبت شد.</string>
+    <string name="msg_offer_plan_updated">طرح با موفقیت ویرایش شد.</string>
     <string name="label_assign_serial_offer">تخصیص سریال</string>
     <string name="label_update_serial_offer">ویرایش سریال</string>
     <string name="msg_assign_serial_offer">تخصیص سریال با موفقیت ثبت شد.</string>
@@ -851,45 +916,31 @@
     <string name="label_retry">تلاش مجدد</string>
     <string name="error_person_create">خطا در ثبت  شخص</string>
     <string name="error_no_active_visitor">ویزیتور فعال برای این سازمان مشخص نشده است</string>
-    <string name="label_person_full_name_required">نام و نام خانوادگی شخص را وارد کنید.</string>
-    <string name="label_organization_role_required">نقش شخص در سازمان را انتخاب کنید.</string>
 
-    <string name="label_untitled">بدون عنوان</string>
-    <string name="label_unknown">نامشخص</string>
-    <string name="label_not_available">—</string>
-    <string name="label_zero">0</string>
-    <string name="label_serial_number_value">سریال: %1$s</string>
-    <string name="label_ticket_product_title">%1$d. %2$s</string>
-    <string name="label_total_used_count">تعداد کل / قطعی:</string>
-    <string name="label_total_amount">مبلغ کل:</string>
-    <string name="label_price_with_currency">%1$s ریال</string>
-    <string name="label_usage_date">تاریخ صدور سند:</string>
-    <string name="label_time">ساعت:</string>
-    <string name="title_ticket_issue_details">جزئیات بلیط صادر شده</string>
-    <string name="label_close">بستن</string>
-    <string name="label_product_service_title">کالا و خدمات مرتبط</string>
-    <string name="label_serial_number">سریال بلیط</string>
-    <string name="label_issue_type">نوع صدور</string>
-    <string name="label_issue_number">شماره صدور</string>
-    <string name="label_customer">مشتری</string>
-    <string name="label_customer_type">نوع مشتری</string>
-    <string name="label_ticket_status">وضعیت سریال/بلیط</string>
-    <string name="label_usage_status">وضعیت سند</string>
-    <string name="label_usage_datetime">تاریخ و زمان صدور سند</string>
-    <string name="label_datetime_value">%1$s - ساعت %2$s</string>
-    <string name="label_approval_date">تاریخ تایید سند</string>
-    <string name="label_total_count">تعداد کل</string>
-    <string name="label_actual_used_count">تعداد قطعی</string>
-    <string name="label_unit_price">قیمت پایه</string>
-    <string name="label_discount_value">%1$s ریال (%2$s%%)</string>
-    <string name="label_net_price">مبلغ نهایی</string>
-    <string name="label_total_paid">مبلغ کل</string>
-    <string name="label_unit_commission">مبلغ پورسانت</string>
-    <string name="label_total_commission">پورسانت محاسبه شده</string>
-    <string name="label_file_specifications">مشخصات فایل</string>
-    <string name="label_type">نوع</string>
-    <string name="label_confirm_and_add">تایید و افزودن</string>
 
+
+    <string name="msg_data_sent_successfully">ارسال اطلاعات با موفقیت انجام شد</string>
+    <string name="msg_data_synced_successfully">اطلاعات با موفقیت دریافت شد</string>
+    <string name="msg_no_visit_found">هیچ بازدیدی برای این سازمان ثبت نشده است</string>
+    <string name="msg_no_allocated_stand_found">هیچ استندی برای این تخصیص ثبت نشده است</string>
+    <string name="msg_no_person_found">هنوز شخصی اضافه نشده است</string>
+    <string name="msg_no_visitor_found">هیچ بازاریابی انتساب داده نشده است</string>
+    <string name="msg_no_stand_found">هیچ استندی تخصیص داده نشده است</string>
+    <string name="msg_no_contract_found">قرداداد همکاری برای این سازمان ثبت نشده است</string>
+    <string name="msg_no_tickets_offers_found">بلیط آفری برای این سازمان ثبت نشده است</string>
+    <string name="msg_no_meeting_register_today">برای امروز برنامه‌ی بازدیدی ثبت نشده است.</string>
+    <string name="msg_no_offers_details_found">هیچ جزئیاتی برای این طرح ثبت نشده است</string>
+    <string name="msg_no_item_found">آیتمی برای نمایش یافت نشد</string>
+    <string name="msg_no_file_found">فایلی یافت نشد</string>
+    <string name="msg_select_one_of_options">یکی از گزینه‌های زیر را انتخاب کنید</string>
+    <string name="msg_delete_message">آیا از حذف «%1$s» مطمئن هستید؟ این عملیات قابل بازگشت نیست.</string>
+    <string name="msg_dialog_deactivate_organization">آیا از غیرفعال‌سازی این سازمان اطمینان دارید؟</string>
+    <string name="msg_sync_data_first">لطفاً ابتدا اطلاعات را دریافت (همگام‌سازی) کنید.</string>
+    <string name="msg_location_not_selected">هنوز موقعیت سازمان روی نقشه انتخاب نشده است</string>
+    <string name="error_location_permission_denied">دسترسی به موقعیت مکانی رد شد. لطفاً دسترسی را فعال کنید.</string>
+    <string name="error_location_disabled">سرویس موقعیت مکانی (GPS) غیرفعال است. لطفاً آن را روشن کنید.</string>
+    <string name="error_location_timeout">زمان دریافت موقعیت مکانی به پایان رسید.</string>
+    <string name="error_location_unavailable">موقعیت مکانی در دسترس نیست.</string>
 
     //attachment type
     <string name="attachment_type_lobby_image">تصویر لابی</string>
@@ -903,5 +954,12 @@
     <string name="desc_offline_data_exists">شما داده‌های آفلاین ثبت‌شده جهت ارسال دارید</string>
     <string name="format_record_count">%d رکورد</string>
     <string name="format_items_count">%d مورد</string>
+
+    //attendance type
+    <string name="attendance_type_entry">ورود</string>
+    <string name="attendance_type_exit">خروج</string>
+    <string name="attendance_type_leave">مرخصی</string>
+    <string name="attendance_type_mission">ماموریت</string>
+
 
 </resources>

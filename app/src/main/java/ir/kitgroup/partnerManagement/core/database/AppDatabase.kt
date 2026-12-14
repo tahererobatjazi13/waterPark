@@ -2,6 +2,7 @@ package ir.kitgroup.partnerManagement.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedSerialDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedStandDao
@@ -20,12 +21,16 @@ import ir.kitgroup.partnerManagement.core.database.dao.OrganizationPersonDao
 import ir.kitgroup.partnerManagement.core.database.dao.OrganizationChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.ProductDao
 import ir.kitgroup.partnerManagement.core.database.dao.RegionDao
+import ir.kitgroup.partnerManagement.core.database.dao.RequestChangeStatusDao
+import ir.kitgroup.partnerManagement.core.database.dao.RequestSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.StandTypeDao
 import ir.kitgroup.partnerManagement.core.database.dao.StatisticDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitorDao
+import ir.kitgroup.partnerManagement.core.database.dao.VisitorRequestDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningTypeDao
+import ir.kitgroup.partnerManagement.core.database.entity.AppConfigEntity
 import ir.kitgroup.partnerManagement.core.database.entity.AssignStandChangeStatusEntity
 import ir.kitgroup.partnerManagement.core.database.entity.AssignedStandEntity
 import ir.kitgroup.partnerManagement.core.database.entity.CityEntity
@@ -45,15 +50,19 @@ import ir.kitgroup.partnerManagement.core.database.entity.ContractTerminationEnt
 import ir.kitgroup.partnerManagement.core.database.entity.LocationPointEntity
 import ir.kitgroup.partnerManagement.core.database.entity.MeetingChangeStatusEntity
 import ir.kitgroup.partnerManagement.core.database.entity.OrganizationChangeStatusEntity
+import ir.kitgroup.partnerManagement.core.database.entity.RequestChangeStatusEntity
+import ir.kitgroup.partnerManagement.core.database.entity.RequestSubjectEntity
 import ir.kitgroup.partnerManagement.core.database.entity.StandTypeEntity
 import ir.kitgroup.partnerManagement.core.database.entity.StatisticEntity
 import ir.kitgroup.partnerManagement.core.database.entity.VisitSubjectEntity
 import ir.kitgroup.partnerManagement.core.database.entity.VisitorEntity
+import ir.kitgroup.partnerManagement.core.database.entity.VisitorRequestEntity
 import ir.kitgroup.partnerManagement.core.database.entity.WarningEntity
 
 
 @Database(
     entities = [
+        AppConfigEntity::class,
         CityEntity::class,
         RegionEntity::class,
         VisitSubjectEntity::class,
@@ -63,6 +72,9 @@ import ir.kitgroup.partnerManagement.core.database.entity.WarningEntity
         OfferEntity::class,
         OfferDetailEntity::class,
         VisitorEntity::class,
+        RequestSubjectEntity::class,
+        VisitorRequestEntity::class,
+        RequestChangeStatusEntity::class,
         OrganizationEntity::class,
         OrganizationChangeStatusEntity::class,
         OrganizationPersonEntity::class,
@@ -79,10 +91,11 @@ import ir.kitgroup.partnerManagement.core.database.entity.WarningEntity
         LocationPointEntity::class,
         AttendanceEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun appConfigDao(): AppConfigDao
     abstract fun cityDao(): CityDao
     abstract fun regionDao(): RegionDao
     abstract fun visitSubjectDao(): VisitSubjectDao
@@ -92,6 +105,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun offerDao(): OfferDao
     abstract fun offerDetailDao(): OfferDetailDao
     abstract fun visitorDao(): VisitorDao
+    abstract fun requestSubjectDao(): RequestSubjectDao
+    abstract fun visitorRequestsDao(): VisitorRequestDao
+    abstract fun requestChangeStatusDao(): RequestChangeStatusDao
     abstract fun organizationDao(): OrganizationDao
     abstract fun organizationPersonDao(): OrganizationPersonDao
     abstract fun meetingDao(): MeetingDao

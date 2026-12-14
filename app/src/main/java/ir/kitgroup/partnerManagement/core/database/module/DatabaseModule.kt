@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ir.kitgroup.partnerManagement.core.database.AppDatabase
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignStandChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedSerialDao
 import ir.kitgroup.partnerManagement.core.database.dao.AssignedStandDao
@@ -26,10 +27,13 @@ import ir.kitgroup.partnerManagement.core.database.dao.OrganizationPersonDao
 import ir.kitgroup.partnerManagement.core.database.dao.OrganizationChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.ProductDao
 import ir.kitgroup.partnerManagement.core.database.dao.RegionDao
+import ir.kitgroup.partnerManagement.core.database.dao.RequestChangeStatusDao
+import ir.kitgroup.partnerManagement.core.database.dao.RequestSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.StandTypeDao
 import ir.kitgroup.partnerManagement.core.database.dao.StatisticDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitorDao
+import ir.kitgroup.partnerManagement.core.database.dao.VisitorRequestDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningTypeDao
 import javax.inject.Singleton
@@ -51,6 +55,12 @@ object DatabaseModule {
             .fallbackToDestructiveMigration()
             .build()
     }
+
+    @Provides
+    fun provideAppConfigDao(
+        db: AppDatabase
+    ): AppConfigDao = db.appConfigDao()
+
 
     @Provides
     fun provideCityDao(
@@ -96,6 +106,21 @@ object DatabaseModule {
     fun provideVisitorDao(
         db: AppDatabase
     ): VisitorDao = db.visitorDao()
+
+    @Provides
+    fun provideRequestSubjectDao(
+        db: AppDatabase
+    ): RequestSubjectDao = db.requestSubjectDao()
+
+    @Provides
+    fun provideVisitorRequestsDao(
+        db: AppDatabase
+    ): VisitorRequestDao = db.visitorRequestsDao()
+
+    @Provides
+    fun provideRequestChangeStatusDao(
+        db: AppDatabase
+    ): RequestChangeStatusDao = db.requestChangeStatusDao()
 
     @Provides
     fun provideOrganizationDao(

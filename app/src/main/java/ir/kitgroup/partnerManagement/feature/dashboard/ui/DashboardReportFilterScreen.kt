@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import ir.kitgroup.partnerManagement.core.ui.util.toEnglishDigits
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,24 +38,29 @@ import ir.kitgroup.partnerManagement.core.ui.util.isInternetAvailable
 import ir.kitgroup.partnerManagement.feature.dashboard.model.SummaryCardData
 import saman.zamani.persiandate.PersianDate
 import java.util.Locale
+import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
+import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 
 @Composable
 fun DashboardReportFilterScreen(
     navController: NavController,
-    viewModel: DashboardViewModel = hiltViewModel()
+    viewModel: DashboardViewModel = hiltViewModel(),
+    sessionViewModel: SessionViewModel = hiltViewModel()
+
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
+    val roleCode by sessionViewModel.roleCode.collectAsStateWithLifecycle()
+    val isSupervisor = UserRole.fromCode(roleCode.toString()) == UserRole.SUPERVISOR
     var showDateRangeDialog by remember { mutableStateOf(false) }
 
     val today = PersianDate()
-    val formattedDate = "${today.shYear}/${String.format(Locale.US, "%02d", today.shMonth)}/${
-        String.format(
-            Locale.US,
-            "%02d",
-            today.shDay
-        )
-    }"
+    val formattedDate = String.format(
+        Locale.US,
+        "%04d-%02d-%02d",
+        today.shYear,
+        today.shMonth,
+        today.shDay
+    )
     val context = LocalContext.current
 
     var fromDate by remember { mutableStateOf(formattedDate) }
@@ -193,6 +199,7 @@ fun DashboardReportFilterScreen(
 
                     val reportItems = remember(
                         data,
+                        isSupervisor,
                         totalActiveOrg,
                         totalInactiveOrg,
                         totalWarningOrg,
@@ -204,88 +211,112 @@ fun DashboardReportFilterScreen(
                         totalCanceledSerials,
                         totalWarningsRegistered
                     ) {
-                        listOf(
-                            // ۱. سازمان‌های فعال
-                            SummaryCardData(
-                                icon = Icons.Filled.CorporateFare,
-                                iconColor = Green,
-                                value = (data.totalActiveOrg ?: 0).toString(),
-                                title = totalActiveOrg,
-                                accent = Green
-                            ),
-                            // ۲. سازمان‌های غیرفعال
-                            SummaryCardData(
-                                icon = Icons.Filled.Block,
-                                iconColor = Red,
-                                value = (data.totalInactiveOrg ?: 0).toString(),
-                                title = totalInactiveOrg,
-                                accent = Red
-                            ),
-                            // ۳. سازمان‌های دارای تذکر
-                            SummaryCardData(
-                                icon = Icons.Filled.WarningAmber,
-                                iconColor =WarningDark,
-                                value = (data.totalWarningOrg ?: 0).toString(),
-                                title = totalWarningOrg,
-                                accent =WarningDark
-                            ),
-                            // ۴. سازمان‌ها با ارجاع فوری
-                            SummaryCardData(
-                                icon = Icons.Filled.ReportProblem,
-                                iconColor = Orange,
-                                value = (data.totalOrangeOrg ?: 0).toString(),
-                                title = totalOrangeOrg,
-                                accent = Orange
-                            ),
-                            // ۵. جلسات و ویزیت‌ها
-                            SummaryCardData(
-                                icon = Icons.Filled.Domain,
-                                iconColor = Blue,
-                                value = (data.totalVisits ?: 0).toString(),
-                                title = totalVisits,
-                                accent = Blue
-                            ),
-                            // ۶. استندهای واگذار شده
-                            SummaryCardData(
-                                icon = Icons.Filled.Inventory2,
-                                iconColor = Purple,
-                                value = (data.totalAssignedStands ?: 0).toString(),
-                                title = totalAssignedStands,
-                                accent = Purple
-                            ),
-                            // ۷. سریال‌های اختصاص یافته
-                            SummaryCardData(
-                                icon = Icons.Filled.ConfirmationNumber,
-                                iconColor = Green,
-                                value = (data.totalAssignedSerials ?: 0).toString(),
-                                title = totalAssignedSerials,
-                                accent = Green
-                            ),
-                         /*   // ۸. سریال‌های مصرف شده
-                            SummaryCardData(
-                                icon = Icons.Filled.CheckCircleOutline,
-                                iconColor = Blue,
-                                value = (data.totalUsingSerials ?: 0).toString(),
-                                title = totalUsingSerials,
-                                accent = Blue
-                            ),
-                            // ۹. سریال‌های ابطال ‌شده
-                            SummaryCardData(
-                                icon = Icons.Filled.Cancel,
-                                iconColor = Red,
-                                value = (data.totalCanceledSerials ?: 0).toString(),
-                                title = totalCanceledSerials,
-                                accent = Red
-                            ),*/
-                            // ۱۰. تذکرهای ثبت‌شده
-                            SummaryCardData(
-                                icon = Icons.Filled.Warning,
-                                iconColor = WarningDark,
-                                value = (data.totalWarningsRegistered ?: 0).toString(),
-                                title = totalWarningsRegistered,
-                                accent = WarningDark
+                        buildList {
+
+                            add(
+                                // ۱. سازمان‌های فعال
+                                SummaryCardData(
+                                    icon = Icons.Filled.CorporateFare,
+                                    iconColor = Green,
+                                    value = (data.totalActiveOrg ?: 0).toString(),
+                                    title = totalActiveOrg,
+                                    accent = Green
+                                )
                             )
-                        )
+
+                            add(
+                                // ۲. سازمان‌های غیرفعال
+                                SummaryCardData(
+                                    icon = Icons.Filled.Block,
+                                    iconColor = Red,
+                                    value = (data.totalInactiveOrg ?: 0).toString(),
+                                    title = totalInactiveOrg,
+                                    accent = Red
+                                )
+                            )
+                            add(
+                                // ۳. سازمان‌های دارای تذکر
+                                SummaryCardData(
+                                    icon = Icons.Filled.WarningAmber,
+                                    iconColor = WarningDark,
+                                    value = (data.totalWarningOrg ?: 0).toString(),
+                                    title = totalWarningOrg,
+                                    accent = WarningDark
+                                )
+                            )
+                            add(
+                                // ۴. سازمان‌ها با ارجاع فوری
+                                SummaryCardData(
+                                    icon = Icons.Filled.ReportProblem,
+                                    iconColor = Orange,
+                                    value = (data.totalOrangeOrg ?: 0).toString(),
+                                    title = totalOrangeOrg,
+                                    accent = Orange
+                                )
+                            )
+                            add(
+                                // ۵. جلسات و ویزیت‌ها
+                                SummaryCardData(
+                                    icon = Icons.Filled.Domain,
+                                    iconColor = Blue,
+                                    value = (data.totalVisits ?: 0).toString(),
+                                    title = totalVisits,
+                                    accent = Blue
+                                )
+                            )
+                            add(
+                                // ۶. استندهای واگذار شده
+                                SummaryCardData(
+                                    icon = Icons.Filled.Inventory2,
+                                    iconColor = Purple,
+                                    value = (data.totalAssignedStands ?: 0).toString(),
+                                    title = totalAssignedStands,
+                                    accent = Purple
+                                )
+                            )
+                            add(
+                                // ۷. سریال‌های اختصاص یافته
+                                SummaryCardData(
+                                    icon = Icons.Filled.ConfirmationNumber,
+                                    iconColor = Green,
+                                    value = (data.totalAssignedSerials ?: 0).toString(),
+                                    title = totalAssignedSerials,
+                                    accent = Green
+                                )
+                            )
+                            if (isSupervisor) {
+                                add(
+                                    SummaryCardData(
+                                        icon = Icons.Filled.CheckCircleOutline,
+                                        iconColor = Blue,
+                                        value = (data.totalUsingSerials ?: 0).toString(),
+                                        title = totalUsingSerials,
+                                        accent = Blue
+                                    )
+                                )
+
+                                add(
+                                    SummaryCardData(
+                                        icon = Icons.Filled.Cancel,
+                                        iconColor = Red,
+                                        value = (data.totalCanceledSerials ?: 0).toString(),
+                                        title = totalCanceledSerials,
+                                        accent = Red
+                                    )
+                                )
+                            }
+
+                            // ۱۰: تذکرهای ثبت‌شده
+                            add(
+                                SummaryCardData(
+                                    icon = Icons.Filled.Warning,
+                                    iconColor = WarningDark,
+                                    value = (data.totalWarningsRegistered ?: 0).toString(),
+                                    title = totalWarningsRegistered,
+                                    accent = WarningDark
+                                )
+                            )
+                        }
                     }
 
                     LazyVerticalGrid(

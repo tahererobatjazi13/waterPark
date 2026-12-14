@@ -120,6 +120,10 @@ data class OrganizationEntity(
 
     val flagInsUp: Boolean,
 
+    val visitDate: String? = null, //تاریخ بازدید
+
+    val lastVisitDate: String? = null,  // تاریخ آخرین بازدید
+
     // فیلدهای کنترل سینک
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
 

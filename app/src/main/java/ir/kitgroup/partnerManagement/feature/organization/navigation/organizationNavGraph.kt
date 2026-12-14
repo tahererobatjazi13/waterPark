@@ -21,6 +21,7 @@ import androidx.navigation.navigation
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
+import ir.kitgroup.partnerManagement.feature.neshan.NeshanLocationScreen
 import ir.kitgroup.partnerManagement.feature.organization.ui.detail.visitor.AssignVisitorScreen
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.AddEditOrganizationScreen
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.MapScreen
@@ -394,6 +395,43 @@ fun NavGraphBuilder.organizationNavGraph(
             }
         )
     }
+    composable(
+        route = Screen.OrganizationLocation.route,
+        arguments = listOf(
+            navArgument("lat") {
+                type = NavType.StringType
+            },
+            navArgument("lng") {
+                type = NavType.StringType
+            }
+        ),
+        enterTransition = {
+            fadeIn(tween(250))
+        },
+        exitTransition = {
+            fadeOut(tween(200))
+        },
+        popEnterTransition = {
+            fadeIn(tween(250))
+        },
+        popExitTransition = {
+            fadeOut(tween(200))
+        }
+    ) { backStackEntry ->
 
+        NeshanLocationScreen(
+            lat = backStackEntry.arguments
+                ?.getString("lat")
+                ?.toDoubleOrNull() ?: 0.0,
+
+            lng = backStackEntry.arguments
+                ?.getString("lng")
+                ?.toDoubleOrNull() ?: 0.0,
+
+            onBack = {
+                navController.popBackStack()
+            }
+        )
+    }
 
 }

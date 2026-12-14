@@ -34,6 +34,12 @@ sealed class BottomNavItem(
         icon = R.drawable.ic_plan_offer
     )
 
+    data object Requests : BottomNavItem(
+        route = "requests",
+        title = R.string.nav_requests,
+        icon = R.drawable.ic_request
+    )
+
     data object Profile : BottomNavItem(
         route = "profile",
         title = R.string.nav_profile,

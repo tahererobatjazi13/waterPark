@@ -5,10 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.dao.AttachmentFileDao
@@ -38,9 +35,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.mapDtosToImageItems
 import ir.kitgroup.partnerManagement.feature.meeting.model.CreateMeetingRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -55,8 +50,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import javax.inject.Inject
 
 @HiltViewModel
 class AddEditMeetingViewModel @Inject constructor(
@@ -201,6 +201,7 @@ class AddEditMeetingViewModel @Inject constructor(
                                     ?.let { formatJalaliDate(it) } ?: current.visitRealDate,
                                 visitRealTime = entity.visitTime.orEmpty()
                                     .ifBlank { current.visitRealTime },
+                                countPresentCustomer = entity.countPresentCustomer.toString(),
                                 description = entity.description.orEmpty(),
                                 latitude = entity.latitude,
                                 longitude = entity.longitude
@@ -338,6 +339,12 @@ class AddEditMeetingViewModel @Inject constructor(
 
     fun onRealDateChanged(date: String) = _uiState.update { it.copy(visitRealDate = date) }
     fun onRealTimeChanged(time: String) = _uiState.update { it.copy(visitRealTime = time) }
+    fun onCountPresentCustomerChanged(value: String) {
+        _uiState.update {
+            it.copy(countPresentCustomer = value.filter { char -> char.isDigit() })
+        }
+    }
+
     fun onDescriptionChanged(desc: String) = _uiState.update { it.copy(description = desc) }
     fun onLocationUpdated(latitude: Double, longitude: Double) {
         _uiState.update {
@@ -393,6 +400,8 @@ class AddEditMeetingViewModel @Inject constructor(
                     organizationPersonId = state.organizationPersonId?.takeIf { it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000" },
                     visitorId = actualVisitorId,
                     subjectVisitId = state.subjectVisitId,
+                    countPresentCustomer = state.countPresentCustomer.toIntOrNull()?.toString()
+                        ?: "0",
                     description = state.description.trim().ifEmpty { null },
                     visitDate = formattedVisitDate,
                     visitRealDate = formattedRealDate,
@@ -413,7 +422,7 @@ class AddEditMeetingViewModel @Inject constructor(
                     result.fold(
                         onSuccess = { serverMsg ->
                             if (_uiState.value.images.any { it.uploadedFileId == null }) {
-                                uploadImagesForMeeting(meetingIdArg,organizationIdArg!!)
+                                uploadImagesForMeeting(meetingIdArg, organizationIdArg!!)
                             }
                             val msg =
                                 if (!serverMsg.isNullOrBlank()) UiText.DynamicString(serverMsg)
@@ -448,6 +457,8 @@ class AddEditMeetingViewModel @Inject constructor(
                                 stateCode = 0,
                                 modifiedOn = isoTimestamp,
                                 flagInsUp = true,
+                                countPresentCustomer = state.countPresentCustomer.toIntOrNull()
+                                    ?: 0,
                                 syncStatus = nextSyncStatus,
                                 isLocallyModified = true,
                                 lastModifiedTimestamp = currentTimestamp
@@ -505,6 +516,8 @@ class AddEditMeetingViewModel @Inject constructor(
                                     stateCode = 0,
                                     modifiedOn = isoTimestamp,
                                     flagInsUp = false,
+                                    countPresentCustomer = state.countPresentCustomer.toIntOrNull()
+                                        ?: 0,
                                     syncStatus = SyncStatus.PENDING_INSERT,
                                     isLocallyModified = true,
                                     lastModifiedTimestamp = currentTimestamp
@@ -684,7 +697,6 @@ class AddEditMeetingViewModel @Inject constructor(
                     error.printStackTrace()
                 }
             )
-
         }
     }
 
@@ -760,5 +772,4 @@ class AddEditMeetingViewModel @Inject constructor(
             state.copy(images = currentImages)
         }
     }
-
 }

@@ -18,10 +18,12 @@ import ir.kitgroup.partnerManagement.core.database.dao.OrganizationPersonDao
 import ir.kitgroup.partnerManagement.core.database.dao.OrganizationChangeStatusDao
 import ir.kitgroup.partnerManagement.core.database.dao.ProductDao
 import ir.kitgroup.partnerManagement.core.database.dao.RegionDao
+import ir.kitgroup.partnerManagement.core.database.dao.RequestSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.StandTypeDao
 import ir.kitgroup.partnerManagement.core.database.dao.StatisticDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitSubjectDao
 import ir.kitgroup.partnerManagement.core.database.dao.VisitorDao
+import ir.kitgroup.partnerManagement.core.database.dao.VisitorRequestDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningTypeDao
 import ir.kitgroup.partnerManagement.core.database.mapper.toCreateAssignStandRequest
@@ -40,10 +42,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 
 @Singleton
 class SyncRepository @Inject constructor(
     private val apiService: ApiService,
+    private val appConfigDao: AppConfigDao,
     private val cityDao: CityDao,
     private val regionDao: RegionDao,
     private val visitSubjectDao: VisitSubjectDao,
@@ -53,6 +57,8 @@ class SyncRepository @Inject constructor(
     private val offerDao: OfferDao,
     private val offerDetailDao: OfferDetailDao,
     private val visitorDao: VisitorDao,
+    private val requestSubjectDao: RequestSubjectDao,
+    private val visitorRequestDao: VisitorRequestDao,
     private val organizationDao: OrganizationDao,
     private val organizationChangeStatusDao: OrganizationChangeStatusDao,
     private val organizationPersonDao: OrganizationPersonDao,
@@ -267,6 +273,9 @@ class SyncRepository @Inject constructor(
     private suspend fun saveResponse(
         response: SyncDataResponse
     ) {
+        response.configDto.firstOrNull()?.let { config ->
+            appConfigDao.upsert(config.toEntity())
+        }
         cityDao.upsertAll(response.cities.map { it.toEntity() })
         regionDao.upsertAll(response.regions.map { it.toEntity() })
         visitSubjectDao.upsertAll(response.visitSubjects.map { it.toEntity() })
@@ -276,6 +285,8 @@ class SyncRepository @Inject constructor(
         offerDao.upsertAll(response.offers.map { it.toEntity() })
         offerDetailDao.upsertAll(response.offerDetails.map { it.toEntity() })
         visitorDao.upsertAll(response.visitors.map { it.toEntity() })
+        requestSubjectDao.upsertAll(response.requestSubjects.map { it.toEntity() })
+        visitorRequestDao.upsertAll(response.visitorRequests.map { it.toEntity() })
         organizationDao.upsertAll(response.organizations.map { it.toEntity() })
         organizationPersonDao.upsertAll(response.organizationPersons.map { it.toEntity() })
         meetingDao.upsertAll(response.meetings.map { it.toEntity() })
@@ -299,7 +310,8 @@ class SyncRepository @Inject constructor(
     ): Result<StatisticDto> {
         return try {
             val response = apiService.getDashboardReport(centerId, visitorId, roleCode, fromDate, toDate)
-
+            Log.d("fromDatefromDate", fromDate)
+            Log.d("fromDatetoDate",toDate)
 
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!)

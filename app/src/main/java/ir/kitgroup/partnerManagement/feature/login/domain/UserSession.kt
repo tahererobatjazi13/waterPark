@@ -6,5 +6,6 @@ data class UserSession(
     val fullName: String,
     val mobile: String,
     val roleCode: Int,
+    val visitorType: Int,
     val roleName: String
 )

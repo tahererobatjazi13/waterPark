@@ -17,13 +17,16 @@ import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitSubjectDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitorDto
 import ir.kitgroup.partnerManagement.core.network.model.WarningDto
+import ir.kitgroup.partnerManagement.core.network.model.RequestSubjectsDto
+import ir.kitgroup.partnerManagement.core.network.model.VisitorRequestDto
+import ir.kitgroup.partnerManagement.core.network.model.ConfigDto
 
 
 data class SyncDataResponse(
     val success: Boolean,
     val message: String?,
     val serverDateTime: String?,
-
+    val configDto: List<ConfigDto> = emptyList(),
     val cities: List<CityDto> = emptyList(),
     val regions: List<RegionDto> = emptyList(),
     val visitSubjects: List<VisitSubjectDto> = emptyList(),
@@ -33,6 +36,8 @@ data class SyncDataResponse(
     val offers: List<OfferDto> = emptyList(),
     val offerDetails: List<OfferDetailDto> = emptyList(),
     val visitors: List<VisitorDto> = emptyList(),
+    val requestSubjects: List<RequestSubjectsDto> = emptyList(),
+    val visitorRequests: List<VisitorRequestDto> = emptyList(),
     val organizations: List<OrganizationDto> = emptyList(),
     val organizationPersons: List<OrganizationPersonDto> = emptyList(),
     val meetings: List<MeetingDto> = emptyList(),
@@ -40,6 +45,5 @@ data class SyncDataResponse(
     val assignedStands: List<AssignedStandDto> = emptyList(),
     val contracts: List<ContractDto> = emptyList(),
     val assignedSerials: List<AssignedSerialDto> = emptyList(),
-
     val statistics: StatisticDto? = null
 )

@@ -52,6 +52,8 @@ data class MeetingDto(
 
     val modifiedOn: String?,
 
-    val flagInsUp: Boolean
+    val flagInsUp: Boolean,
+
+    val countPresentCustomer: Int
 
 )

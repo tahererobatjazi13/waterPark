@@ -188,7 +188,8 @@ fun MeetingsListScreen(
             SnackbarHost(hostState = snackBarHostState)
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (isSupervisor) {
+                ExtendedFloatingActionButton(
                 onClick = {
                     viewModel.checkCanNavigateToAddMeeting {
                         onAddMeetingClick()
@@ -218,7 +219,7 @@ fun MeetingsListScreen(
                     )
                 }
             }
-        },
+        }},
         floatingActionButtonPosition = FabPosition.Center
     ) { innerPadding ->
         Column(

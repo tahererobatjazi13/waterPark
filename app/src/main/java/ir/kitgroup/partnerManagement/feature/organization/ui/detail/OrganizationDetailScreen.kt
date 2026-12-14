@@ -281,7 +281,9 @@ fun OrganizationDetailScreen(
                                         )
                                     },
                                     onLocationClick = { lat, lng ->
-                                        navController.navigate("map_screen?lat=$lat&lng=$lng&isReadOnly=true")
+                                        navController.navigate(
+                                            Screen.OrganizationLocation.createRoute(lat, lng)
+                                        )
                                     }
                                 )
                             }

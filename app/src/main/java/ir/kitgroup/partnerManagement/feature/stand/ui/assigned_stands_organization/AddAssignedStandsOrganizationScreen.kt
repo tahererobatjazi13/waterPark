@@ -346,27 +346,35 @@ fun AddAssignedStandsOrganizationContent(
             }
         )
     }
-
     if (showDatePicker) {
         DatePickerDialog(
             onDismiss = { showDatePicker = false },
             onDateSelected = { date ->
-                val formatted = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                    String.format(Locale.US, "%02d", date.day)
-                }"
+                val formatted = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
+
                 onAssignmentDateChange(formatted)
                 showDatePicker = false
             }
         )
     }
-
     if (showPlannedReturnDatePicker) {
         DatePickerDialog(
             onDismiss = { showPlannedReturnDatePicker = false },
             onDateSelected = { date ->
-                val formatted = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                    String.format(Locale.US, "%02d", date.day)
-                }"
+                val formatted = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
+
                 onPlannedReturnDateChange(formatted)
                 showPlannedReturnDatePicker = false
             }

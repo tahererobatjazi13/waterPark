@@ -71,9 +71,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-        <meta-data
-            android:name="org.maplibre.android.API_KEY"
-            android:value="mobile.18d164068dab40628e1092d790ff41ed" />
+
         <service
             android:name=".service.TrackingService"
             android:exported="false"

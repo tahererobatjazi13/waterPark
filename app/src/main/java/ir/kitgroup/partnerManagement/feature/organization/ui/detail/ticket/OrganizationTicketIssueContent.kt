@@ -369,7 +369,7 @@ private fun TicketIssueLineDetailDialog(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = stringResource(R.string.title_ticket_issue_details),
+                                text = stringResource(R.string.label_ticket_issue_details),
                                 style = typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = appColors.textPrimary

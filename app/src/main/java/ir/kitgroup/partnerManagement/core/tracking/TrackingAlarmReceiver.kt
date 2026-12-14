@@ -13,19 +13,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** دریافت آلارم‌های شروع/پایان و بوت دستگاه */
+/** 
+ * دریافت آلارم‌های شروع/پایان خودکار و بوت دستگاه
+ * از ساعت‌های کاری کاربر استفاده می‌کند
+ */
 @AndroidEntryPoint
 class TrackingAlarmReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var mainPreferences: MainPreferences
 
+    @Inject
+    lateinit var trackingScheduler: TrackingScheduler
+
+    @Inject
+    lateinit var trackingWindow: TrackingWindow
+
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                // همیشه آلارم‌های بعدی را تنظیم کن
-                TrackingScheduler.rescheduleAll(context)
+                // همیشه آلارم‌های بعدی را براساس ساعت‌های کاری کاربر تنظیم کن
+                trackingScheduler.rescheduleAll(context)
 
                 val visitorId = mainPreferences.getVisitorId()
                 val roleCode = mainPreferences.roleCode.first()
@@ -33,10 +42,19 @@ class TrackingAlarmReceiver : BroadcastReceiver() {
                 if (!isVisitor) return@launch
 
                 when (intent.action) {
-                    ACTION_ALARM_START -> startService(context, TrackingService.ACTION_START)
-                    ACTION_ALARM_STOP -> startService(context, TrackingService.ACTION_STOP)
-                    Intent.ACTION_BOOT_COMPLETED -> if (TrackingWindow.isInWindow()) {
+                    ACTION_ALARM_START -> {
+                        // شروع خودکار در ساعت کاری
                         startService(context, TrackingService.ACTION_START)
+                    }
+                    ACTION_ALARM_STOP -> {
+                        // توقف خودکار در پایان ساعت کاری
+                        startService(context, TrackingService.ACTION_STOP)
+                    }
+                    Intent.ACTION_BOOT_COMPLETED -> {
+                        // اگر دستگاه بوت شد و در ساعت کاری است، شروع کن
+                        if (trackingWindow.isInWindow()) {
+                            startService(context, TrackingService.ACTION_START)
+                        }
                     }
                 }
             } finally {

@@ -126,14 +126,18 @@ fun CustomEditTextField(
                     )
                 }
             } else null,
-            trailingIcon = {
-                if (isPasswordField) {
-                    val visibilityIcon =
-                        if (isPasswordVisible) Icons.Filled.Visibility
-                        else Icons.Filled.VisibilityOff
+            trailingIcon = if (isPasswordField) {
+                {
+                    val visibilityIcon = if (isPasswordVisible) {
+                        Icons.Filled.Visibility
+                    } else {
+                        Icons.Filled.VisibilityOff
+                    }
 
                     IconButton(
-                        onClick = { isPasswordVisible = !isPasswordVisible }
+                        onClick = {
+                            isPasswordVisible = !isPasswordVisible
+                        }
                     ) {
                         Icon(
                             imageVector = visibilityIcon,
@@ -142,7 +146,8 @@ fun CustomEditTextField(
                         )
                     }
                 }
-            },
+            } else null
+            ,
             visualTransformation = if (isPasswordField && !isPasswordVisible) {
                 PasswordVisualTransformation()
             } else {

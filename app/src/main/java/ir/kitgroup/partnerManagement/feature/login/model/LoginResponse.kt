@@ -10,7 +10,6 @@ data class LoginResponse(
 )
 
 data class UserDto(
-    val statusSync: Boolean,
     val visitorId: String,
     val systemUserId: String?,
     val fullName: String?,
@@ -18,6 +17,9 @@ data class UserDto(
     val username: String?,
     val roleCode: Int?,
     val roleName: String?,
+    val visitorType: Int?, // حضوری=1 و  تلفنی =2
+    val startTime: String,
+    val endTime: String,
     val isActive: Boolean
 )
 

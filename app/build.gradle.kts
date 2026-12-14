@@ -4,8 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.kapt)
+    id("org.jetbrains.kotlin.kapt")
+    alias(libs.plugins.ksp)
 }
+
 
 android {
     namespace = "ir.kitgroup.partnerManagement"
@@ -16,10 +18,10 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1
-        versionName = "1.1"
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "NESHAN_API_KEY", "\"service.5cee3ed84f43458f9065448c65ac37fd\"")
+
     }
 
     buildTypes {
@@ -42,8 +44,8 @@ android {
         compose = true
         buildConfig = true
     }
-}
 
+}
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -62,20 +64,19 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.androidx.material.icons.extended)
-
+    implementation(libs.kotlinx.serialization.json)
 
     // Hilt و Navigation
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    add("kapt", libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.navigation.compose)
 
-    implementation(libs.kotlinx.serialization.json)
 
     // Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    kapt(libs.room.compiler)
+    ksp(libs.room.compiler)
 
     // Retrofit & OkHttp
     implementation(libs.retrofit)
@@ -96,15 +97,18 @@ dependencies {
     implementation(libs.vico.compose.m3)
     implementation(libs.vico.core)
 
+    // Coil
     implementation(libs.coil.compose)
 
+    // Maps
     implementation(libs.osmdroid)
     implementation(libs.androidx.preference)
+    implementation(libs.neshan.maplibre)
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
-    kapt(libs.androidx.hilt.compiler)
+    ksp(libs.androidx.hilt.compiler)
 
-    //implementation(libs.maplibre.android)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }

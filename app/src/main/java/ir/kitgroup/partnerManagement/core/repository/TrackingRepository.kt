@@ -1,3 +1,4 @@
+/*
 package ir.kitgroup.partnerManagement.core.repository
 
 import android.content.Context
@@ -15,10 +16,12 @@ class TrackingRepository @Inject constructor(
     private val apiService: ApiService,
     @ApplicationContext private val context: Context
 ) {
-    /**
+    */
+/**
      * یک دسته از نقطه‌های ارسال‌نشده را می‌فرستد.
      * خروجی: تعداد نقطه‌های ارسال‌شده (۰ یعنی چیزی برای ارسال نبود).
-     */
+     *//*
+
     suspend fun uploadPendingBatch(): Result<Int> {
         val points = locationPointDao.getUnsynced(BATCH_SIZE)
         if (points.isEmpty()) return Result.success(0)
@@ -64,3 +67,4 @@ class TrackingRepository @Inject constructor(
         const val RETENTION_MS = 7L * 24 * 60 * 60 * 1000
     }
 }
+*/

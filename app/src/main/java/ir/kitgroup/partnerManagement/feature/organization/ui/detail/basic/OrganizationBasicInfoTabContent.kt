@@ -2,7 +2,6 @@ package ir.kitgroup.partnerManagement.feature.organization.ui.detail.basic
 
 import android.content.Intent
 import android.net.Uri
-import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,8 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
@@ -39,11 +36,7 @@ import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
+import ir.kitgroup.partnerManagement.core.network.model.RouteMapLibre
 
 @Composable
 fun OrganizationBasicInfoTabContent(
@@ -378,7 +371,19 @@ private fun BasicInfoSection(
                 value = organization.organization.nationalId.orEmpty(),
                 icon = Icons.Filled.Badge
             )
+            val lastVisitDate = formatJalaliDate(
+                organization.organization.lastVisitDate
+            )
 
+            if (!lastVisitDate.isNullOrBlank()) {
+                ItemDivider()
+
+                DetailRow(
+                    title = "تاریخ آخرین بازدید",
+                    value = lastVisitDate,
+                    icon = Icons.Filled.CalendarMonth
+                )
+            }
             // اطلاعات غیرفعال‌سازی در صورت وجود
             val currentStatus = OrganizationStatus.fromId(organization.organization.status)
             if (currentStatus == OrganizationStatus.INACTIVE && !organization.organization.reasonDeactive.isNullOrBlank()) {
@@ -555,9 +560,6 @@ private fun AddressMapCard(
                 kotlin.math.abs(longitude) > 0.001
     }
 
-    val customMarkerDrawable = remember(context) {
-        ContextCompat.getDrawable(context, R.drawable.ic_location_pin)
-    }
 
     Card(
         modifier = Modifier
@@ -581,53 +583,61 @@ private fun AddressMapCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // پیش‌نمایش نقشه تمام‌عرض (ارتفاع ۱۱۰dp)
+            // پیش‌نمایش نقشه تمام‌
+            // پیش‌نمایش نقشه نشان با مارکر سازمان
             if (hasLocation) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(110.dp)
+                        .height(170.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(colors.primaryContainer),
-                    contentAlignment = Alignment.Center
                 ) {
-                    AndroidView(
+                    RouteMapLibre(
+                        route = emptyList(),
+                        stops = listOf(latitude!! to longitude!!),
                         modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            Configuration.getInstance().userAgentValue = ctx.packageName
-                            MapView(ctx).apply {
-                                setTileSource(TileSourceFactory.MAPNIK)
-                                setMultiTouchControls(false)
-                                isClickable = false
-                                setBuiltInZoomControls(false)
-                                controller.setZoom(15.0)
-                                controller.setCenter(GeoPoint(latitude!!, longitude!!))
-
-                                val marker = Marker(this).apply {
-                                    position = GeoPoint(latitude, longitude)
-                                    customMarkerDrawable?.let { icon = it }
-                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                    closeInfoWindow()
-                                }
-                                overlays.add(marker)
-
-                                layoutParams = ViewGroup.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT
-                                )
-                            }
-                        },
-                        update = { view ->
-                            val marker = view.overlays.filterIsInstance<Marker>().firstOrNull()
-                            if (marker?.position?.latitude != latitude || marker?.position?.longitude != longitude) {
-                                val newPoint = GeoPoint(latitude!!, longitude!!)
-                                marker?.position = newPoint
-                                customMarkerDrawable?.let { marker!!.icon = it }
-                                view.controller.setCenter(newPoint)
-                                view.postInvalidate()
-                            }
-                        }
+                        previewOnly = true
                     )
+
+                    // دریافت کلیک روی کل پیش‌نمایش
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable {
+                                onLocationClick(latitude, longitude)
+                            }
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 7.dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Map,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+
+                            Spacer(Modifier.width(5.dp))
+
+                            Text(
+                                text = "مشاهده در نقشه نشان",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
 

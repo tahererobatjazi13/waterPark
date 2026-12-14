@@ -38,6 +38,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -203,7 +204,28 @@ fun convertNumbersToEnglish(input: String): String {
     }
     return result
 }
+fun formatJalaliDateTime(date: String?): String {
+    if (date.isNullOrBlank()) return "-"
 
+    return try {
+        val instant = java.time.Instant.parse(date)
+
+        val zonedDateTime = instant
+            .atZone(java.time.ZoneId.systemDefault())
+
+        val datePart = formatJalaliDate(
+            zonedDateTime.toLocalDate().toString()
+        )
+
+        val timePart = zonedDateTime.format(
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        )
+
+        "$timePart - $datePart"
+    } catch (e: Exception) {
+        formatJalaliDate(date)
+    }
+}
 fun formatJalaliDate(dateString: String?): String {
     if (dateString.isNullOrBlank()) return "-"
     return try {
@@ -255,24 +277,42 @@ fun String?.toAmountDisplay(): String {
 
 fun jalaliToGregorian(date: String): String? {
     return try {
-        val parts = date.split("/")
+        val normalizedDate = date
+            .replace('-', '/')
+            .replace('۰', '0')
+            .replace('۱', '1')
+            .replace('۲', '2')
+            .replace('۳', '3')
+            .replace('۴', '4')
+            .replace('۵', '5')
+            .replace('۶', '6')
+            .replace('۷', '7')
+            .replace('۸', '8')
+            .replace('۹', '9')
 
-        if (parts.size != 3) {
-            return null
-        }
+        val parts = normalizedDate.split("/")
+
+        if (parts.size != 3) return null
 
         val year = parts[0].toInt()
         val month = parts[1].toInt()
         val day = parts[2].toInt()
 
-        val gregorian = PersianDate().jalali_to_gregorian(year, month, day)
+        val gregorian = PersianDate().jalali_to_gregorian(
+            year,
+            month,
+            day
+        )
 
-        "%04d-%02d-%02d".format(
+        String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
             gregorian[0],
             gregorian[1],
             gregorian[2]
         )
     } catch (e: Exception) {
+        Log.e("jalaliToGregorian", "Date conversion failed: $date", e)
         null
     }
 }

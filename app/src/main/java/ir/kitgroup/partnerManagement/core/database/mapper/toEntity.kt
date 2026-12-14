@@ -47,7 +47,36 @@ import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.feature.organization.model.CreateOrganizationWarningRequest
 import ir.kitgroup.partnerManagement.feature.stand.model.CreateAssignStandRequest
+import ir.kitgroup.partnerManagement.core.database.entity.RequestSubjectEntity
+import ir.kitgroup.partnerManagement.core.database.entity.VisitorRequestEntity
+import ir.kitgroup.partnerManagement.core.network.model.RequestSubjectsDto
+import ir.kitgroup.partnerManagement.core.network.model.VisitorRequestDto
+import ir.kitgroup.partnerManagement.core.network.model.ConfigDto
+import ir.kitgroup.partnerManagement.core.database.entity.AppConfigEntity
 
+fun ConfigDto.toEntity(): AppConfigEntity {
+    return AppConfigEntity(
+        id = 1,
+        centerName = centerName,
+        brandName = brandName,
+        phone = phone,
+        supportPhone = supportPhone,
+        address = address,
+        webSite = webSite,
+        latitude = latitude,
+        longitude = longitude,
+        visitorStartTime = visitorStartTime,
+        visitorEndTime = visitorEndTime,
+        neshanApiKey = neshanApiKey,
+        neshanMobileMapKey = neshanMobileMapKey,
+        lastVerApp = lastVerApp,
+        statusUpApp = statusUpApp,
+        linkUpdateApp = linkUpdateApp,
+        distanceTracking = distanceTracking,
+        timeTracking = timeTracking,
+        approximateVisitorDistance = approximateVisitorDistance
+    )
+}
 
 fun CityDto.toEntity(): CityEntity {
     return CityEntity(
@@ -156,6 +185,75 @@ fun OfferDetailDto.toEntity(): OfferDetailEntity {
     )
 }
 
+
+fun RequestSubjectsDto.toEntity(): RequestSubjectEntity {
+    return RequestSubjectEntity(
+        subjectTypeId = this.subjectTypeId,
+        title = this.title,
+        dependency = this.dependency,
+        stateCode = this.stateCode
+    )
+}
+
+fun RequestSubjectEntity.toPendingDto(): RequestSubjectsDto {
+    return RequestSubjectsDto(
+        subjectTypeId = this.subjectTypeId,
+        title = this.title,
+        dependency = this.dependency,
+        stateCode = this.stateCode
+    )
+}
+
+// --- VisitorRequest Mappers ---
+fun VisitorRequestDto.toEntity(): VisitorRequestEntity {
+    val finalId = this.visitorRequestId ?: this.serverId ?: java.util.UUID.randomUUID().toString()
+    return VisitorRequestEntity(
+        visitorRequestId = finalId,
+        serverId = this.visitorRequestId ?: this.serverId,
+        name = this.name,
+        visitorId = this.visitorId,
+        visitorName = this.visitorName,
+        organizationId = this.organizationId,
+        organizationName = this.organizationName,
+        subjectTypeId = this.subjectTypeId,
+        subjectTypeName = this.subjectTypeName,
+        statusReason = this.statusReason,
+        statusReasonName = this.statusReasonName,
+        document = this.document,
+        approvalDate = this.approvalDate,
+        rejectionReason = this.rejectionReason,
+        approvedById = this.approvedById,
+        approvedByName = this.approvedByName,
+        requestDate = this.requestDate,
+        stateCode = this.stateCode,
+        syncStatus = SyncStatus.SYNCED,
+        isLocallyModified = false
+    )
+}
+
+fun VisitorRequestEntity.toPendingDto(): VisitorRequestDto {
+    return VisitorRequestDto(
+        visitorRequestId = this.serverId ?: this.visitorRequestId,
+        serverId = this.serverId,
+        name = this.name,
+        visitorId = this.visitorId,
+        visitorName = this.visitorName,
+        organizationId = this.organizationId,
+        organizationName = this.organizationName,
+        subjectTypeId = this.subjectTypeId,
+        subjectTypeName = this.subjectTypeName,
+        statusReason = this.statusReason,
+        statusReasonName = this.statusReasonName,
+        document = this.document,
+        approvalDate = this.approvalDate,
+        rejectionReason = this.rejectionReason,
+        approvedById = this.approvedById,
+        approvedByName = this.approvedByName,
+        requestDate = this.requestDate,
+        stateCode = this.stateCode
+    )
+}
+
 fun OrganizationDto.toEntity(): OrganizationEntity {
     val finalId = this.organizationId ?: this.serverId ?: java.util.UUID.randomUUID().toString()
 
@@ -212,6 +310,8 @@ fun OrganizationDto.toEntity(): OrganizationEntity {
         stateCode = this.stateCode ?: 0,
         modifiedOn = this.modifiedOn,
         flagInsUp = this.flagInsUp,
+        visitDate = this.visitDate,
+        lastVisitDate = this.lastVisitDate,
         syncStatus = SyncStatus.SYNCED,
         isLocallyModified = false
     )
@@ -271,7 +371,9 @@ fun OrganizationEntity.toPendingDto(): OrganizationDto {
         reasonDeactive = this.reasonDeactive,
         stateCode = this.stateCode ?: 0,
         modifiedOn = this.modifiedOn,
-        flagInsUp = this.flagInsUp
+        flagInsUp = this.flagInsUp,
+        visitDate = this.visitDate,
+        lastVisitDate = this.lastVisitDate
     )
 }
 
@@ -449,6 +551,7 @@ fun MeetingDto.toEntity(): MeetingEntity {
         stateCode = this.stateCode ?: 0,
         modifiedOn = this.modifiedOn,
         flagInsUp = this.flagInsUp,
+        countPresentCustomer = this.countPresentCustomer,
         syncStatus = SyncStatus.SYNCED,
         isLocallyModified = false
     )
@@ -479,6 +582,7 @@ fun MeetingEntity.toPendingDto(): MeetingDto {
         stateCode = this.stateCode ?: 0,
         modifiedOn = this.modifiedOn,
         flagInsUp = this.flagInsUp,
+        countPresentCustomer = this.countPresentCustomer
     )
 }
 
@@ -634,8 +738,8 @@ fun WarningEntity.toCreateWarningRequest(): CreateOrganizationWarningRequest {
         warningDate = this.warningDate.orEmpty(),
         description = this.description.orEmpty(),
     )
-}
 
+}
 
 fun AttachmentFileEntity.toDto() = AttachmentFileDto(
     attachmentFileId = this.attachmentFileId,

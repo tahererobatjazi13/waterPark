@@ -2,12 +2,15 @@ package ir.kitgroup.partnerManagement.core.network.apiService
 
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
-import ir.kitgroup.partnerManagement.core.network.model.LocationPointDto
 import ir.kitgroup.partnerManagement.core.network.model.ModelResponse
+import ir.kitgroup.partnerManagement.core.network.model.NeshanDirectionResponse
 import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.network.model.TicketIssueLineDto
 import ir.kitgroup.partnerManagement.core.network.model.UploadLocationsRequest
 import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
+import ir.kitgroup.partnerManagement.feature.attendance.model.AttendanceResponse
+import ir.kitgroup.partnerManagement.feature.attendance.model.CreateAttendanceRequest
+import ir.kitgroup.partnerManagement.feature.tracking.model.CreateTrackingRequest
 import ir.kitgroup.partnerManagement.feature.contract.model.ContractRequest
 import ir.kitgroup.partnerManagement.feature.contract.model.TerminateActiveContractRequest
 import ir.kitgroup.partnerManagement.feature.dashboard.model.ConfirmLastSyncResponse
@@ -16,6 +19,7 @@ import ir.kitgroup.partnerManagement.feature.dashboard.model.SyncDataResponse
 import ir.kitgroup.partnerManagement.feature.login.model.LoginRequest
 import ir.kitgroup.partnerManagement.feature.login.model.LoginResponse
 import ir.kitgroup.partnerManagement.feature.meeting.model.ChangeStatusMeetingRequest
+import ir.kitgroup.partnerManagement.feature.request.model.CreateVisitorRequest
 import ir.kitgroup.partnerManagement.feature.meeting.model.CreateMeetingRequest
 import ir.kitgroup.partnerManagement.feature.offer.model.OfferDetailPlanRequest
 import ir.kitgroup.partnerManagement.feature.offer.model.OfferPlanRequest
@@ -24,8 +28,11 @@ import ir.kitgroup.partnerManagement.feature.organization.model.ChangeStatusOrga
 import ir.kitgroup.partnerManagement.feature.organization.model.CreateOrganizationWarningRequest
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.CreateOrganizationRequest
+import ir.kitgroup.partnerManagement.feature.request.model.ChangeStatusRequestRequest
 import ir.kitgroup.partnerManagement.feature.stand.model.ChangeAssignStandStatusRequest
 import ir.kitgroup.partnerManagement.feature.stand.model.CreateAssignStandRequest
+import ir.kitgroup.partnerManagement.feature.tracking.model.LatestTrackingResponse
+import ir.kitgroup.partnerManagement.feature.tracking.model.TrackingResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -41,6 +48,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
+import retrofit2.http.Header
 
 interface ApiService {
 
@@ -228,16 +236,59 @@ interface ApiService {
         @Path("id") attachmentFileId: String
     ): Response<ModelResponse>
 
+    // Attendance
+    @POST("api/Tracking/createAttendance")
+    suspend fun createAttendance(
+        @Body request: CreateAttendanceRequest
+    ): Response<ModelResponse>
+
+    @GET("api/Tracking/getAttendance/{visitorId}")
+    suspend fun getAttendance(
+        @Path("visitorId") visitorId: String,
+        @Query("date") date: String
+    ): Response<AttendanceResponse>
+
     // Tracking
+    @POST("api/Tracking/createTracking")
+    suspend fun createTracking(
+        @Body request: CreateTrackingRequest
+    ): Response<ModelResponse>
+
     @POST("api/Tracking/upload-locations")
     suspend fun uploadLocations(
         @Body request: UploadLocationsRequest
     ): Response<ModelResponse>
 
-    @GET("api/Tracking/get-locations")
-    suspend fun getVisitorLocations(
-        @Query("visitorId") visitorId: String,
-        @Query("from") from: Long,
-        @Query("to") to: Long
-    ): Response<List<LocationPointDto>>
+    @GET("api/Tracking/getTracking/{visitorId}")
+    suspend fun getTracking(
+        @Path("visitorId") visitorId: String,
+        @Query("date") date: String
+    ): Response<TrackingResponse>
+
+    @GET("api/Tracking/getLatestTracking-active")
+    suspend fun getLatestTracking(
+        @Query("date") date: String
+    ): Response<LatestTrackingResponse>
+
+
+    //Request
+    @POST("api/Request/Request/create")
+    suspend fun createRequest(
+        @Body request: CreateVisitorRequest
+    ): Response<ModelResponse>
+
+    @PUT("api/Request/Request/update")
+    suspend fun updateRequest(
+        @Body request: CreateVisitorRequest
+    ): Response<ModelResponse>
+
+    @PUT("api/Request/Request/change-status")
+    suspend fun changeRequestStatus(
+        @Body request: ChangeStatusRequestRequest
+    ): Response<ModelResponse>
+
+    @DELETE("api/Request/Request/Delete/{id}")
+    suspend fun deleteRequest(
+        @Path("id") visitorRequestId: String
+    ): Response<ModelResponse>
 }

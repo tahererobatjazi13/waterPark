@@ -692,6 +692,23 @@ enum class AttachmentFileType(
     }
 }
 
+
+enum class RequestStatus(
+    override val id: Int,
+    override val titleRes: Int,
+    override val colorType: StatusColor
+) : AppStatus {
+    INITIAL_REGISTRATION(0, R.string.status_initial_registration, StatusColor.INFO),
+    REVIRE(1, R.string.status_review, StatusColor.WARNING),
+    DONE(2, R.string.status_done_confirm, StatusColor.SUCCESS),
+    REJECTED(3, R.string.status_rejected, StatusColor.ERROR);
+
+    companion object {
+        fun fromId(id: Int?): RequestStatus =
+            RequestStatus.entries.find { it.id == id } ?: INITIAL_REGISTRATION
+    }
+}
+
 fun openDownloadedFile(context: Context, file: File) {
     if (!file.exists()) return
 
@@ -752,3 +769,53 @@ fun isDocumentUri(context: Context, uri: Uri): Boolean {
     return ext in listOf("pdf", "doc", "docx")
 }
 
+const val NESHAN_STYLE_URL =
+    "https://static.neshan.org/sdk/maplibre/styles/dark.json"
+
+
+enum class AttendanceType(
+    val value: Int,
+    val title: String,
+    @StringRes val stringResId: Int
+) {
+    ENTRY(
+        value = 1,
+        title = "ورود",
+        stringResId = R.string.attendance_type_entry
+    ),
+    EXIT(
+        value = 2,
+        title = "خروج",
+        stringResId = R.string.attendance_type_exit
+    ),
+    LEAVE(
+        value = 3,
+        title = "مرخصی",
+        stringResId = R.string.attendance_type_leave
+    ),
+    MISSION(
+        value = 4,
+        title = "ماموریت",
+        stringResId = R.string.attendance_type_mission
+    );
+
+    companion object {
+        fun fromValue(value: Int?): AttendanceType? {
+            return entries.firstOrNull { it.value == value }
+        }
+
+        fun fromValueOrDefault(value: Int?, default: AttendanceType = ENTRY): AttendanceType {
+            return entries.firstOrNull { it.value == value } ?: default
+        }
+    }
+}
+
+enum class VisitorType(val id: Int, @StringRes val titleRes: Int) {
+    NOTHING(0, R.string.label_unknown), // هیچی
+    INPERSON(1, R.string.visit_type_in_person),      // حضوری
+    PHONE(2, R.string.visit_type_phone);        // تلفنی
+
+    companion object {
+        fun fromId(id: Int?): VisitorType? = entries.find { it.id == id }
+    }
+}

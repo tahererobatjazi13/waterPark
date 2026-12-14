@@ -27,7 +27,10 @@ data class AddEditOrganizationUiState(
     val regionId: String = "",
     var latitude: Double? = null,
     var longitude: Double? = null,
-    var visitorId: String= "",
+    var visitorId: String = "",
+    val visitorType: Int? = null,
+    val currentUserLatitude: Double? = null,
+    val currentUserLongitude: Double? = null,
     val organizationGrade: Int = 1,
     val ticketSaleCountHistory: String = "",
     val customerCapacity: String = "",
@@ -40,7 +43,7 @@ data class AddEditOrganizationUiState(
     val cities: List<CityEntity> = emptyList(),
     val regions: List<RegionEntity> = emptyList(),
     val visitors: List<VisitorEntity> = emptyList(),
-    val isDeletingAttachmentId: String? = null ,
+    val isDeletingAttachmentId: String? = null,
 
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
@@ -51,6 +54,4 @@ data class AddEditOrganizationUiState(
                 organizationType != 0 &&
                 cityId.isNotBlank() &&
                 (isEditMode || (ownerName.isNotBlank() && mobile.isNotBlank() && mobileError == null))
-
-
 }

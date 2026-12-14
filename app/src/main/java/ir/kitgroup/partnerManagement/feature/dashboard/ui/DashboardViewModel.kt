@@ -1,6 +1,7 @@
 package ir.kitgroup.partnerManagement.feature.dashboard.ui
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +20,7 @@ import ir.kitgroup.partnerManagement.core.database.dao.StatisticDao
 import ir.kitgroup.partnerManagement.core.database.dao.WarningDao
 import ir.kitgroup.partnerManagement.core.database.entity.StatisticEntity
 import ir.kitgroup.partnerManagement.core.database.model.MeetingWithDetail
+import ir.kitgroup.partnerManagement.core.repository.AppConfigRepository
 import ir.kitgroup.partnerManagement.core.repository.MeetingRepository
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,6 +56,7 @@ class DashboardViewModel @Inject constructor(
     contractDao: ContractDao,
     warningDao: WarningDao,
     meetingDao: MeetingDao,
+    private val appConfigRepository: AppConfigRepository,
     assignedStandDao: AssignedStandDao,
     organizationChangeStatusDao: OrganizationChangeStatusDao,
     contractTerminationDao: ContractTerminationDao,
@@ -66,10 +70,20 @@ class DashboardViewModel @Inject constructor(
     private val checkCanAddContractUseCase: CheckCanAddContractUseCase,
     private val checkCanAddMeetingUseCase: CheckCanAddMeetingUseCase,
     private val checkCanAddOfferUseCase: CheckCanAddOfferUseCase,
+    private val trackingScheduler: ir.kitgroup.partnerManagement.core.tracking.TrackingScheduler,
+    private val trackingWindow: ir.kitgroup.partnerManagement.core.tracking.TrackingWindow,
 ) : ViewModel() {
+
+    val appConfig = appConfigRepository.observeConfig()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
 
     val syncState = MutableStateFlow<DataState<Unit>>(DataState.Idle)
     val uploadState = MutableStateFlow<DataState<Unit>>(DataState.Idle)
+    private var hasCheckedInitialSync = false
 
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
@@ -194,6 +208,42 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    /**
+     * بررسی و شروع ردیابی اگر در بازه‌ی کاری باشد
+     */
+    /**
+     * بررسی و شروع ردیابی براساس ساعت‌های ذخیره‌شده در دیتابیس
+     */
+    suspend fun startTrackingIfInWindow(): Boolean {
+
+        // دریافت آخرین تنظیمات ذخیره‌شده در Room
+        val config = appConfigRepository.getConfig() ?: run {
+            Log.w("TrackingWindow", "تنظیمات برنامه در دیتابیس موجود نیست")
+            return false
+        }
+
+        val startTime = config.visitorStartTime
+        val endTime = config.visitorEndTime
+
+        // بررسی معتبر بودن ساعت‌ها
+        if (startTime.isBlank() || endTime.isBlank()) {
+            Log.w(
+                "TrackingWindow",
+                "ساعت شروع یا پایان رهگیری تنظیم نشده است"
+            )
+            return false
+        }
+
+        Log.d("TrackingWindow", "Start Time: $startTime")
+        Log.d("TrackingWindow", "End Time: $endTime")
+
+        // تنظیم مجدد زمان‌بندی رهگیری
+        trackingScheduler.rescheduleAll(context)
+
+        // بررسی قرار داشتن در بازه مجاز
+        return trackingWindow.isInWindow()
+    }
+
     // اضافه کردن State اختصاصی گزارش بازه زمانی
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
@@ -222,6 +272,9 @@ class DashboardViewModel @Inject constructor(
         fromDate: String,
         toDate: String
     ) {
+        Log.d("fromDatefromDate1", fromDate)
+        Log.d("fromDatetoDate1", toDate)
+
         viewModelScope.launch {
             if (!isOnline) {
                 _uiState.update {
@@ -280,4 +333,29 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun syncOnFirstDashboardEntry() {
+
+        if (hasCheckedInitialSync) return
+
+        hasCheckedInitialSync = true
+
+        viewModelScope.launch {
+
+            // فقط در اولین همگام‌سازی اطلاعات دریافت شود
+            val isFirstSync = mainPreferences.isFirstSync.first()
+
+            if (!isFirstSync) return@launch
+
+            // اگر اطلاعات آفلاین برای ارسال وجود دارد،
+            // بدون دخالت کاربر عملیات ارسال انجام نشود.
+            if (pendingUploadCount.value > 0) return@launch
+
+            // جلوگیری از اجرای همزمان
+            if (syncState.value is DataState.Loading) return@launch
+
+            Log.d("AUTO_SYNC", "شروع همگام‌سازی اولیه داشبورد")
+
+            onReceiveDataClick()
+        }
+    }
 }

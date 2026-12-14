@@ -36,31 +36,27 @@ fun AssignVisitorScreen(
     val visitorList = remember { listOf("امید حیدری", "ندا احمدی", "حسین میری") }
 
     val today = remember { PersianDate() }
+
+    val defaultDate = remember {
+        String.format(
+            Locale.US,
+            "%04d/%02d/%02d",
+            today.shYear,
+            today.shMonth,
+            today.shDay
+        )
+    }
+
+    var startDate by rememberSaveable {
+        mutableStateOf(defaultDate)
+    }
+
+    var endDate by rememberSaveable {
+        mutableStateOf(defaultDate)
+    }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
 
-    var startDate by rememberSaveable {
-        mutableStateOf(
-            "${today.shYear}/${String.format(Locale.US, "%02d", today.shMonth)}/${
-                String.format(
-                    Locale.US,
-                    "%02d",
-                    today.shDay
-                )
-            }"
-        )
-    }
-    var endDate by rememberSaveable {
-        mutableStateOf(
-            "${today.shYear}/${String.format(Locale.US, "%02d", today.shMonth)}/${
-                String.format(
-                    Locale.US,
-                    "%02d",
-                    today.shDay
-                )
-            }"
-        )
-    }
     var status by rememberSaveable { mutableStateOf("فعال") }
 
     val statusList = remember {
@@ -171,23 +167,32 @@ fun AssignVisitorScreen(
                 showStartDatePicker = false
             },
             onDateSelected = { date ->
-                startDate = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                    String.format(Locale.US, "%02d", date.day)
-                }"
+                startDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
+
                 showStartDatePicker = false
             }
         )
     }
-
     if (showEndDatePicker) {
         DatePickerDialog(
             onDismiss = {
                 showEndDatePicker = false
             },
             onDateSelected = { date ->
-                endDate = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                    String.format(Locale.US, "%02d", date.day)
-                }"
+                endDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
+
                 showEndDatePicker = false
             }
         )

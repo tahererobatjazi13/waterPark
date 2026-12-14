@@ -2,6 +2,7 @@ package ir.kitgroup.partnerManagement.feature.organization.ui.add
 
 
 import android.net.Uri
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,7 +32,6 @@ import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
 import ir.kitgroup.partnerManagement.core.ui.components.CustomDescriptionField
 import ir.kitgroup.partnerManagement.core.ui.components.CustomEditTextField
 import ir.kitgroup.partnerManagement.core.ui.components.DropdownSelectorField
-import ir.kitgroup.partnerManagement.core.ui.components.GradeSelector
 import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
 import ir.kitgroup.partnerManagement.core.ui.components.YesNoSwitchRow
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
@@ -40,10 +40,6 @@ import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationType
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,8 +49,6 @@ import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.input.ImeAction
-import androidx.core.content.ContextCompat
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import ir.kitgroup.partnerManagement.core.ui.components.ImageAddEditSection
 import ir.kitgroup.partnerManagement.core.ui.components.ImageDetailInputDialog
@@ -64,7 +58,19 @@ import ir.kitgroup.partnerManagement.core.ui.util.AttachmentFileType
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.isDocumentUri
 import ir.kitgroup.partnerManagement.core.ui.util.isInternetAvailable
-
+import android.location.LocationManager
+import ir.kitgroup.partnerManagement.feature.neshan.NeshanLocationPickerDialog
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import ir.kitgroup.partnerManagement.core.ui.util.NESHAN_STYLE_URL
+import android.os.Bundle
+import org.maplibre.android.annotations.MarkerOptions
+import androidx.compose.runtime.key
+import ir.kitgroup.partnerManagement.core.ui.util.NeshanMapNetwork
+import org.maplibre.android.maps.MapLibreMap
 
 @Composable
 fun AddEditOrganizationScreen(
@@ -80,12 +86,15 @@ fun AddEditOrganizationScreen(
     val isSupervisor = currentRole == UserRole.SUPERVISOR
 
     val baseUrl by viewModel.baseUrlFlow.collectAsStateWithLifecycle()
+    val neshanMapKey by viewModel.neshanMapKey.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackBarHostState = remember { SnackbarHostState() }
     val uploadState by viewModel.uploadState.collectAsStateWithLifecycle()
-
+    var showLocationPicker by remember {
+        mutableStateOf(false)
+    }
 
     // متغیرهای موقت برای نگهداری URI و نمایش دیالوگ تنظیمات تصویر
     var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -95,6 +104,26 @@ fun AddEditOrganizationScreen(
     LaunchedEffect(selectedLatitude, selectedLongitude) {
         if (selectedLatitude != null && selectedLongitude != null) {
             viewModel.onLocationChange(selectedLatitude, selectedLongitude)
+        }
+    }
+
+    // دریافت موقعیت فعلی کاربر
+    LaunchedEffect(Unit) {
+        try {
+            val locationManager =
+                context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            val lastKnownLocation =
+                locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                    ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+
+            if (lastKnownLocation != null) {
+                viewModel.onCurrentUserLocationChange(
+                    lastKnownLocation.latitude,
+                    lastKnownLocation.longitude
+                )
+            }
+        } catch (e: SecurityException) {
+            // مجوز دسترسی به موقعیت داده نشده
         }
     }
 
@@ -182,6 +211,7 @@ fun AddEditOrganizationScreen(
             uiState = uiState,
             uploadState = uploadState,
             baseUrl = baseUrl,
+            neshanMapKey = neshanMapKey,
             isEditMode = viewModel.isEditMode,
             isSupervisor = isSupervisor,
             modifier = Modifier
@@ -207,7 +237,9 @@ fun AddEditOrganizationScreen(
             onDescriptionChange = viewModel::onDescriptionChange,
             onCitySelected = viewModel::onCitySelected,
             onRegionSelected = viewModel::onRegionSelected,
-            onSelectLocationClick = onSelectLocationClick ?: {},
+            onSelectLocationClick = {
+                showLocationPicker = true
+            },
             onAddImageClick = {
                 val mimeTypes = arrayOf(
                     "image/*",
@@ -242,6 +274,22 @@ fun AddEditOrganizationScreen(
             onVisitorSelected = viewModel::onVisitorSelected,
         )
     }
+    if (showLocationPicker) NeshanLocationPickerDialog(
+        initialLatitude = uiState.latitude,
+        initialLongitude = uiState.longitude,
+        onDismiss = {
+            showLocationPicker = false
+        },
+        onConfirm = { latitude, longitude ->
+
+            showLocationPicker = false
+
+            viewModel.onSelectedLocation(
+                latitude = latitude,
+                longitude = longitude
+            )
+        }
+    )
 }
 
 
@@ -250,6 +298,7 @@ fun AddOrganizationContent(
     uiState: AddEditOrganizationUiState,
     uploadState: DataState<AttachmentUploadResponse>,
     baseUrl: String,
+    neshanMapKey: String,
     isEditMode: Boolean,
     isSupervisor: Boolean,
     modifier: Modifier = Modifier,
@@ -313,6 +362,7 @@ fun AddOrganizationContent(
         // موقعیت مکانی (شهر، منطقه، آدرس متنی و نقشه)
         OrganizationLocationSection(
             uiState = uiState,
+            neshanMapKey = neshanMapKey,
             cities = uiState.cities,
             regions = uiState.regions,
             onCitySelected = onCitySelected,
@@ -613,6 +663,7 @@ private fun OrganizationContactSection(
 @Composable
 private fun OrganizationLocationSection(
     uiState: AddEditOrganizationUiState,
+    neshanMapKey:String,
     cities: List<CityEntity>,
     regions: List<RegionEntity>,
     onCitySelected: (String) -> Unit,
@@ -671,6 +722,7 @@ private fun OrganizationLocationSection(
     MapCard(
         latitude = uiState.latitude,
         longitude = uiState.longitude,
+        neshanMapKey =neshanMapKey,
         onSelectLocation = onSelectLocation
     )
 }
@@ -694,10 +746,10 @@ fun OrganizationAnalysisSection(
             titleColor = MaterialTheme.colorScheme.primary
         )
 
-    /*    GradeSelector(
-            grade = uiState.organizationGrade,
-            onGradeChange = onGradeChange
-        )*/
+        /*    GradeSelector(
+                grade = uiState.organizationGrade,
+                onGradeChange = onGradeChange
+            )*/
 
         val customerCapacityField = @Composable {
             CustomEditTextField(
@@ -751,26 +803,26 @@ private fun OrganizationStatusSection(
     )
     val statusTitles = statusEntries.map { stringResource(it.titleRes) }
 
- /*   SectionTitle(
-        title = stringResource(R.string.label_statuses),
-        titleColor = MaterialTheme.colorScheme.primary
-    )*/
+    /*   SectionTitle(
+           title = stringResource(R.string.label_statuses),
+           titleColor = MaterialTheme.colorScheme.primary
+       )*/
 
-   /* if (!uiState.isEditMode) {
-        DropdownSelectorField(
-            value = stringResource(uiState.organizationStatus.titleRes),
-            label = stringResource(R.string.label_status),
-            placeholder = "",
-            items = statusTitles,
-            isRequired = false,
-            onItemSelected = { selectedTitle ->
-                val selectedIndex = statusTitles.indexOf(selectedTitle)
-                if (selectedIndex != -1) {
-                    onOrganizationStatusChange(statusEntries[selectedIndex])
-                }
-            }
-        )
-    }*/
+    /* if (!uiState.isEditMode) {
+         DropdownSelectorField(
+             value = stringResource(uiState.organizationStatus.titleRes),
+             label = stringResource(R.string.label_status),
+             placeholder = "",
+             items = statusTitles,
+             isRequired = false,
+             onItemSelected = { selectedTitle ->
+                 val selectedIndex = statusTitles.indexOf(selectedTitle)
+                 if (selectedIndex != -1) {
+                     onOrganizationStatusChange(statusEntries[selectedIndex])
+                 }
+             }
+         )
+     }*/
     YesNoSwitchRow(
         title = stringResource(R.string.label_foreign_guest_reception),
         checked = uiState.statusExternalCustomer,
@@ -803,6 +855,7 @@ private fun OrganizationDescriptionSection(
 private fun MapCard(
     latitude: Double?,
     longitude: Double?,
+    neshanMapKey: String,
     onSelectLocation: () -> Unit
 ) {
     val appColors = LocalPartnerManagementColors.current
@@ -896,13 +949,16 @@ private fun MapCard(
                     modifier = Modifier.height(10.dp)
                 )
 
-                LocationPreviewMap(
-                    latitude = latitude!!,
-                    longitude = longitude!!,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp)
-                )
+                key(neshanMapKey) {
+                    LocationPreviewMap(
+                        latitude = latitude!!,
+                        longitude = longitude!!,
+                        neshanMapKey = neshanMapKey,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                    )
+                }
 
                 Spacer(
                     modifier = Modifier.height(10.dp)
@@ -911,8 +967,8 @@ private fun MapCard(
                 Text(
                     text = stringResource(
                         R.string.label_latitude_longitude,
-                        latitude,
-                        longitude
+                        String.format(java.util.Locale.US, "%.5f", latitude),
+                        String.format(java.util.Locale.US, "%.5f", longitude)
                     ),
                     style = typography.bodySmall,
                     color = appColors.textSecondary
@@ -948,58 +1004,79 @@ private fun MapCard(
 }
 
 
+
 @Composable
 private fun LocationPreviewMap(
     latitude: Double,
     longitude: Double,
+    neshanMapKey: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val customMarkerDrawable = remember(context) {
-        ContextCompat.getDrawable(context, R.drawable.ic_location_pin)
-    }
-
     val point = remember(latitude, longitude) {
-        GeoPoint(latitude, longitude)
+        LatLng(latitude, longitude)
     }
 
-    val mapView = remember {
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(false)
-            isClickable = false
-            setBuiltInZoomControls(false)
-            controller.setZoom(16.5)
-            controller.setCenter(point)
-
-            val marker = Marker(this).apply {
-                position = point
-                customMarkerDrawable?.let { icon = it }
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                title = context.getString(R.string.label_organization_location)
-                closeInfoWindow()
-            }
-            overlays.add(marker)
+    val styleUrl = remember(neshanMapKey) {
+        if (neshanMapKey.isNotBlank()) {
+            "$NESHAN_STYLE_URL?key=$neshanMapKey"
+        } else {
+            NESHAN_STYLE_URL
         }
+    }
+
+    val mapView = remember(context, styleUrl) {
+
+        NeshanMapNetwork.configure(
+            context = context,
+            apiKey = neshanMapKey
+        )
+
+        MapView(context).apply {
+            onCreate(Bundle())
+        }
+    }
+
+    var mapLibreMap by remember(mapView) {
+        mutableStateOf<MapLibreMap?>(null)
+    }
+
+    var isStyleLoaded by remember(mapView) {
+        mutableStateOf(false)
+    }
+
+    var isMapInitialized by remember(mapView) {
+        mutableStateOf(false)
     }
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDetach()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
                 else -> Unit
             }
         }
+
         lifecycleOwner.lifecycle.addObserver(observer)
+
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            mapView.onStart()
+        }
+
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            mapView.onResume()
+        }
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             mapView.onPause()
-            mapView.onDetach()
+            mapView.onStop()
+            mapView.onDestroy()
         }
     }
 
@@ -1007,15 +1084,44 @@ private fun LocationPreviewMap(
         modifier = modifier.clip(RoundedCornerShape(12.dp)),
         factory = { mapView },
         update = { view ->
-            val marker = view.overlays.filterIsInstance<Marker>().firstOrNull()
-            if (marker?.position?.latitude != latitude || marker.position?.longitude != longitude) {
-                marker?.position = point
-                // اطمینان از اعمال آیکون در آپدیت
-                customMarkerDrawable?.let { marker?.icon = it }
-                view.controller.setCenter(point)
-                view.postInvalidate()
+            view.getMapAsync { map ->
+
+                mapLibreMap = map
+
+                if (!isMapInitialized) {
+                    isMapInitialized = true
+
+                    map.setStyle(
+                        Style.Builder().fromUri(styleUrl)
+                    ) {
+                        isStyleLoaded = true
+                    }
+                }
             }
         }
     )
+
+    LaunchedEffect(mapLibreMap, isStyleLoaded, point) {
+        val map = mapLibreMap
+
+        if (map != null && isStyleLoaded) {
+
+            // تنظیم موقعیت و میزان زوم
+            map.animateCamera(
+                org.maplibre.android.camera.CameraUpdateFactory
+                    .newLatLngZoom(point, 14.0)
+            )
+
+            // حذف نشانگر قبلی
+            map.clear()
+
+            // افزودن نشانگر محل انتخاب‌شده
+            map.addMarker(
+                MarkerOptions()
+                    .position(point)
+                    .title("موقعیت سازمان")
+            )
+        }
+    }
 }
 

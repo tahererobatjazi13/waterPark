@@ -48,18 +48,11 @@ class MainPreferences @Inject constructor(
         val KEY_USER_MOBILE = stringPreferencesKey("key_user_mobile")
         val KEY_ROLE_CODE = intPreferencesKey("key_role_code")
         val KEY_ROLE_NAME = stringPreferencesKey("key_role_name")
+        val KEY_VISITOR_TYPE = intPreferencesKey("key_visitor_type")
         val KEY_IS_ACTIVE = booleanPreferencesKey("key_is_active")
 
         // Recreation Center
         val KEY_CENTER_ID = stringPreferencesKey("key_center_id")
-        val KEY_CENTER_NAME = stringPreferencesKey("key_center_name")
-        val KEY_CENTER_BRAND = stringPreferencesKey("key_center_brand")
-        val KEY_CENTER_PHONE = stringPreferencesKey("key_center_phone")
-        val KEY_CENTER_SUPPORT_PHONE = stringPreferencesKey("key_center_support_phone")
-        val KEY_CENTER_ADDRESS = stringPreferencesKey("key_center_address")
-        val KEY_CENTER_WEBSITE = stringPreferencesKey("key_center_webSite")
-        val KEY_CENTER_LATITUDE = stringPreferencesKey("key_center_latitude")
-        val KEY_CENTER_LONGITUDE = stringPreferencesKey("key_center_longitude")
 
         // Settings
         val KEY_BASE_URL = stringPreferencesKey("key_base_url")
@@ -74,6 +67,7 @@ class MainPreferences @Inject constructor(
     val userName: Flow<String?> = userPrefs.data.map { it[KEY_USERNAME] }
     val userMobile: Flow<String?> = userPrefs.data.map { it[KEY_USER_MOBILE] }
     val roleCode: Flow<Int?> = userPrefs.data.map { it[KEY_ROLE_CODE] }
+    val visitorType: Flow<Int?> = userPrefs.data.map { it[KEY_VISITOR_TYPE] }
     val roleName: Flow<String?> = userPrefs.data.map { it[KEY_ROLE_NAME] }
     val token: Flow<String?> = userPrefs.data.map { it[KEY_TOKEN] }
 
@@ -98,23 +92,12 @@ class MainPreferences @Inject constructor(
                         fullName = preferences[KEY_FULL_NAME].orEmpty(),
                         mobile = preferences[KEY_USER_MOBILE].orEmpty(),
                         roleCode = preferences[KEY_ROLE_CODE] ?: 0,
+                        visitorType = preferences[KEY_VISITOR_TYPE] ?: 0,
                         roleName = preferences[KEY_ROLE_NAME].orEmpty()
                     )
                 }
             }
         }
-
-
-    // اطلاعات مرکز
-    val centerId: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_ID] }
-    val centerName: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_NAME] }
-    val centerBrandName: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_BRAND] }
-    val centerPhone: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_PHONE] }
-    val centerSupportPhone: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_SUPPORT_PHONE] }
-    val centerAddress: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_ADDRESS] }
-    val centerWebsite: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_WEBSITE] }
-    val centerLatitude: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_LATITUDE] }
-    val centerLongitude: Flow<String?> = userPrefs.data.map { it[KEY_CENTER_LONGITUDE] }
 
 
     // Base URL
@@ -146,18 +129,11 @@ class MainPreferences @Inject constructor(
             prefs[KEY_USER_MOBILE] = user.mobile.orEmpty()
             prefs[KEY_ROLE_CODE] = user.roleCode!!.toInt()
             prefs[KEY_ROLE_NAME] = user.roleName.orEmpty()
+            prefs[KEY_VISITOR_TYPE] = user.visitorType?.toInt() ?: 0
             prefs[KEY_IS_ACTIVE] = user.isActive
 
             center?.let {
                 prefs[KEY_CENTER_ID] = it.centerId
-                prefs[KEY_CENTER_NAME] = it.name.orEmpty()
-                prefs[KEY_CENTER_BRAND] = it.brandName.orEmpty()
-                prefs[KEY_CENTER_PHONE] = it.phone.orEmpty()
-                prefs[KEY_CENTER_SUPPORT_PHONE] = it.supportPhone.orEmpty()
-                prefs[KEY_CENTER_ADDRESS] = it.address.orEmpty()
-                prefs[KEY_CENTER_WEBSITE] = it.website.orEmpty()
-                prefs[KEY_CENTER_LATITUDE] = it.latitude.orEmpty()
-                prefs[KEY_CENTER_LONGITUDE] = it.longitude.orEmpty()
             }
         }
     }
@@ -166,6 +142,7 @@ class MainPreferences @Inject constructor(
     suspend fun getVisitorId(): String {
         return userPrefs.data.map { it[KEY_VISITOR_ID].orEmpty() }.first()
     }
+
     suspend fun getCenterId(): String {
         return userPrefs.data.map { it[KEY_CENTER_ID].orEmpty() }.first()
     }
@@ -176,6 +153,10 @@ class MainPreferences @Inject constructor(
 
     suspend fun getRoleCode(): Int {
         return userPrefs.data.map { it[KEY_ROLE_CODE] ?: 0 }.first()
+    }
+
+    suspend fun getVisitorType(): Int {
+        return userPrefs.data.map { it[KEY_VISITOR_TYPE] ?: 0 }.first()
     }
 
     // Sync
@@ -204,6 +185,7 @@ class MainPreferences @Inject constructor(
             prefs[KEY_FIRST_SYNC] = true
         }
     }
+
     // ریست کردن به true هنگام خروج از حساب (Logout)
     suspend fun resetFirstSyncFlag() {
         settingsPrefs.edit { prefs ->
@@ -223,21 +205,9 @@ class MainPreferences @Inject constructor(
             preferences.remove(KEY_USER_MOBILE)
             preferences.remove(KEY_ROLE_CODE)
             preferences.remove(KEY_ROLE_NAME)
+            preferences.remove(KEY_VISITOR_TYPE)
             preferences.remove(KEY_IS_ACTIVE)
             preferences.remove(KEY_CENTER_ID)
-            preferences.remove(KEY_CENTER_NAME)
-            preferences.remove(KEY_CENTER_BRAND)
-            preferences.remove(KEY_CENTER_PHONE)
-            preferences.remove(KEY_CENTER_SUPPORT_PHONE)
-            preferences.remove(KEY_CENTER_ADDRESS)
-            preferences.remove(KEY_CENTER_WEBSITE)
-            preferences.remove(KEY_CENTER_LATITUDE)
-            preferences.remove(KEY_CENTER_LONGITUDE)
         }
     }
-
-    suspend fun clearUserInfo() {
-        userPrefs.edit { it.clear() }
-    }
-
 }

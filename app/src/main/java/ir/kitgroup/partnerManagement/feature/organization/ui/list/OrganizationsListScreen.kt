@@ -49,6 +49,7 @@ import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardViewModel
 import java.io.File
 
@@ -661,27 +662,27 @@ fun OrganizationCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                // سمت راست: تاریخ آخرین بازدید
+                val lastVisitDate = formatJalaliDate(item.organization.lastVisitDate)
 
-                val lastVisit = "140508/25"
-                if (lastVisit.isNotBlank()) {
+                if (!lastVisitDate.isNullOrBlank()) {
                     Text(
-                        text = "تاریخ آخرین بازدید: $lastVisit",
+                        text = "تاریخ آخرین بازدید: $lastVisitDate",
                         style = typography.labelSmall,
                         color = appColors.textSecondary,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp)
                     )
-                } else {
-                    Spacer(modifier = Modifier.width(1.dp))
                 }
 
+                // سمت چپ: دکمه‌های تماس و مسیریابی
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically

@@ -6,6 +6,7 @@ data class CreateMeetingRequest(
     val organizationPersonId: String? = null,
     val visitorId: String? = null,
     val subjectVisitId: String,
+    val countPresentCustomer : String? = null,
     val description: String? = null,
     val visitDate: String? = null,
     val visitRealDate: String? = null,

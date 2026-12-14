@@ -112,7 +112,9 @@ fun OrganizationWarningTabContent(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackBarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (isSupervisor) {
+
+                ExtendedFloatingActionButton(
                 onClick = {
                     organizationWarningViewModel.resetForm()
                     showDialog = true
@@ -130,6 +132,7 @@ fun OrganizationWarningTabContent(
                     )
                 }
             )
+        }
         }
     ) { paddingValues ->
         Column(

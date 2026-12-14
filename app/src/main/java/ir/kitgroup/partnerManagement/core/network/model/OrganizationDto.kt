@@ -110,6 +110,10 @@ data class OrganizationDto(
 
     val modifiedOn: String?,
 
-    val flagInsUp: Boolean
+    val flagInsUp: Boolean,
+
+    val visitDate: String?,
+
+    val lastVisitDate: String?,
 
 )

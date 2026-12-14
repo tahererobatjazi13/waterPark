@@ -35,6 +35,7 @@ fun BottomNavigationBar(
             BottomNavItem.Organizations,
             BottomNavItem.Meetings,
             if (isSupervisor) BottomNavItem.Offers else null,
+            BottomNavItem.Requests,
             BottomNavItem.Profile
         )
     }

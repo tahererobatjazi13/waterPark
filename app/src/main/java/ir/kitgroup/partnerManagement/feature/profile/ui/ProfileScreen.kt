@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.AppScreenPreview
@@ -50,6 +51,7 @@ import ir.kitgroup.partnerManagement.core.ui.components.CardMenuItem
 import ir.kitgroup.partnerManagement.core.ui.components.CustomDialog
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.theme.RedContent
+import ir.kitgroup.partnerManagement.core.ui.util.VisitorType
 
 @Composable
 fun ProfileScreen(
@@ -63,7 +65,9 @@ fun ProfileScreen(
     val userName by viewModel.userName.collectAsState()
     val userMobile by viewModel.userMobile.collectAsState()
     val roleName by viewModel.roleName.collectAsState()
-    val centerName by viewModel.centerName.collectAsState()
+    val visitorType by viewModel.visitorType.collectAsState()
+    val appConfig by viewModel.appConfig.collectAsStateWithLifecycle()
+    val centerName = appConfig?.centerName.orEmpty()
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     val appColors = LocalPartnerManagementColors.current
@@ -99,7 +103,8 @@ fun ProfileScreen(
                     fullName = fullName?.ifBlank { "—" } ?: "—",
                     personalCode = userName?.ifBlank { "—" } ?: "—",
                     mobile = userMobile?.ifBlank { "—" } ?: "—",
-                    roleName = roleName?.ifBlank { "—" } ?: "—"
+                    roleName = roleName?.ifBlank { "—" } ?: "—",
+                    visitorType = visitorType
                 )
 
                 CardMenuItem(
@@ -223,7 +228,8 @@ private fun UserInfoCard(
     fullName: String,
     personalCode: String,
     mobile: String,
-    roleName: String
+    roleName: String,
+    visitorType: Int?
 ) {
     val appColors = LocalPartnerManagementColors.current
 
@@ -278,6 +284,21 @@ private fun UserInfoCard(
                 iconColor = appColors.iconPurpleContainer,
                 tint = appColors.purple
             )
+            val visitorTypeEnum = VisitorType.fromId(visitorType)
+
+            if (visitorTypeEnum == VisitorType.INPERSON ||
+                visitorTypeEnum == VisitorType.PHONE
+            ) {
+                ProfileDivider()
+
+                UserInfoRow(
+                    label = stringResource(R.string.label_visitor_type),
+                    value = stringResource(visitorTypeEnum.titleRes),
+                    icon = R.drawable.ic_user_name,
+                    iconColor = appColors.iconBlueContainer,
+                    tint = appColors.info
+                )
+            }
         }
     }
 }

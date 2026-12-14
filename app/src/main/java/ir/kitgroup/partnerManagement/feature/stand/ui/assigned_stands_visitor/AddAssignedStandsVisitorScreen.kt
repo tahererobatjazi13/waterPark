@@ -98,10 +98,15 @@ fun AddAssignedStandsVisitorScreen(
     var showActualReturnDatePicker by remember { mutableStateOf(false) }
 
     val today = remember { PersianDate() }
+
     val defaultDate = remember {
-        "${today.shYear}/${String.format(Locale.US, "%02d", today.shMonth)}/${
-            String.format(Locale.US, "%02d", today.shDay)
-        }"
+        String.format(
+            Locale.US,
+            "%04d/%02d/%02d",
+            today.shYear,
+            today.shMonth,
+            today.shDay
+        )
     }
 
     var deliveryVisitorDate by rememberSaveable { mutableStateOf(defaultDate) }
@@ -313,36 +318,43 @@ fun AddAssignedStandsVisitorScreen(
         DatePickerDialog(
             onDismiss = { showDatePicker = false },
             onDateSelected = { date ->
-                deliveryVisitorDate =
-                    "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(Locale.US, "%02d", date.day)
-                    }"
+                deliveryVisitorDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
                 showDatePicker = false
             }
         )
     }
-
     if (showPlannedReturnDatePicker) {
         DatePickerDialog(
             onDismiss = { showPlannedReturnDatePicker = false },
             onDateSelected = { date ->
-                plannedReturnDate =
-                    "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(Locale.US, "%02d", date.day)
-                    }"
+                plannedReturnDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
                 showPlannedReturnDatePicker = false
             }
         )
     }
-
     if (showActualReturnDatePicker) {
         DatePickerDialog(
             onDismiss = { showActualReturnDatePicker = false },
             onDateSelected = { date ->
-                actualReturnDate =
-                    "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(Locale.US, "%02d", date.day)
-                    }"
+                actualReturnDate = String.format(
+                    Locale.US,
+                    "%04d/%02d/%02d",
+                    date.year,
+                    date.month,
+                    date.day
+                )
                 showActualReturnDatePicker = false
             }
         )

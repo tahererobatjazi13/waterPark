@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -54,7 +53,6 @@ import ir.kitgroup.partnerManagement.feature.dashboard.model.SummaryCardData
 import ir.kitgroup.partnerManagement.feature.meeting.ui.list.MeetingCard
 import ir.kitgroup.partnerManagement.navigation.Screen
 import android.Manifest
-import ir.kitgroup.partnerManagement.core.database.entity.AttendanceEntity
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,18 +61,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import ir.kitgroup.partnerManagement.core.tracking.TrackingWindow
 import ir.kitgroup.partnerManagement.core.tracking.TrackingScheduler
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.core.content.ContextCompat
-import ir.kitgroup.partnerManagement.feature.attendance.AttendanceHistoryScreen
 import ir.kitgroup.partnerManagement.feature.attendance.AttendanceViewModel
 import ir.kitgroup.partnerManagement.service.TrackingService
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import ir.kitgroup.partnerManagement.feature.attendance.AttendanceBottomSheet
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
 
 @Composable
 fun DashboardScreen(
@@ -92,6 +91,13 @@ fun DashboardScreen(
     val currentRole = remember(roleCode) { UserRole.fromCode(roleCode.toString()) }
     val isSupervisor = currentRole == UserRole.SUPERVISOR
 
+
+    val visitorType by sessionViewModel.visitorType.collectAsState()
+    val appConfig by dashboardViewModel.appConfig.collectAsStateWithLifecycle()
+
+    val startTime = appConfig?.visitorStartTime.orEmpty()
+    val endTime = appConfig?.visitorEndTime.orEmpty()
+
     val syncState by dashboardViewModel.syncState.collectAsStateWithLifecycle()
     val uploadState by dashboardViewModel.uploadState.collectAsStateWithLifecycle()
 
@@ -104,13 +110,18 @@ fun DashboardScreen(
 
     val snackBarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-
+    val scope = rememberCoroutineScope()
     val attendanceViewModel: AttendanceViewModel = hiltViewModel()
-    var showAttendanceHistory by rememberSaveable { mutableStateOf(false) }
 
 
     val todayRecords by attendanceViewModel.todayRecords.collectAsStateWithLifecycle()
     val isRecording by attendanceViewModel.isRecording.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        dashboardViewModel.syncOnFirstDashboardEntry()
+    }
+    var showAttendanceSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     fun hasPerm(p: String) =
         ContextCompat.checkSelfPermission(
@@ -119,9 +130,11 @@ fun DashboardScreen(
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     fun startTrackingIfInWindow() {
-        TrackingScheduler.rescheduleAll(context)
-        if (TrackingWindow.isInWindow()) {
-            sendTrackingAction(context, TrackingService.ACTION_START)
+        scope.launch {
+            val isInWindow = dashboardViewModel.startTrackingIfInWindow()
+            if (isInWindow) {
+                sendTrackingAction(context, TrackingService.ACTION_START)
+            }
         }
     }
 
@@ -164,6 +177,28 @@ fun DashboardScreen(
         }
     }
 
+    // مجوز مکان مخصوص ثبت تردد
+    val attendancePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+
+        val hasLocation =
+            result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                    result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (hasLocation) {
+            // بعد از گرفتن مجوز، ثبت تردد انجام می‌شود
+            attendanceViewModel.registerAttendance()
+        } else {
+            // کاربر مجوز مکان را نداده است
+            scope.launch {
+                snackBarHostState.showSnackbar(
+                    "برای ثبت تردد، دسترسی به موقعیت مکانی لازم است."
+                )
+            }
+        }
+    }
+
     // ردیابی خودکار: فقط ویزیتور؛ بدون دکمه‌ی شروع/توقف
     LaunchedEffect(isSupervisor) {
         if (isSupervisor) return@LaunchedEffect
@@ -180,10 +215,6 @@ fun DashboardScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        attendanceViewModel.messages.collect { snackBarHostState.showSnackbar(context.getString(it)) }
-    }
-
     LaunchedEffect(dashboardViewModel.uiEvent) {
         dashboardViewModel.uiEvent.collect { event ->
             when (event) {
@@ -198,6 +229,24 @@ fun DashboardScreen(
         }
     }
 
+    LaunchedEffect(attendanceViewModel.uiEvent) {
+        attendanceViewModel.uiEvent.collect { event ->
+            when (event) {
+                is UiEvent.ShowMessage -> {
+                    snackBarHostState.showSnackbar(
+                        event.message.asString(context)
+                    )
+                }
+
+                is UiEvent.ShowError -> {
+                    snackBarHostState.showSnackbar(
+                        event.error.asString(context)
+                    )
+                }
+            }
+        }
+    }
+
     val fullName by sessionViewModel.fullName.collectAsState()
     val userFullName = remember(fullName) {
         if (!fullName.isNullOrBlank()) {
@@ -207,66 +256,114 @@ fun DashboardScreen(
         }
     }
 
-    val summaryItems = listOf(
+    val summaryItems = buildList {
 
-        SummaryCardData(
-            icon = Icons.Filled.Domain,
-            iconColor = Green,
-            value = (statistics?.totalActiveOrg ?: 0).toString(),
-            title = stringResource(R.string.label_total_active_organization),
-            accent = Green
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.Block,
-            iconColor = Red,
-            value = (statistics?.totalInactiveOrg ?: 0).toString(),
-            title = stringResource(R.string.label_total_inactive_organization),
-            accent = Red
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.ReportProblem,
-            iconColor = WarningDark,
-            value = (statistics?.totalWarningOrg ?: 0).toString(),
-            title = stringResource(R.string.label_total_warning_organization),
-            accent = WarningDark
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.WarningAmber,
-            iconColor = Orange,
-            value = (statistics?.totalOrangeOrg ?: 0).toString(),
-            title = stringResource(R.string.label_total_orange_organization),
-            accent = Orange
-        ),
-
-        SummaryCardData(
-            icon = Icons.Filled.Domain,
-            iconColor = Blue,
-            value = (statistics?.totalVisits ?: 0).toString(),
-            title = stringResource(R.string.label_total_meetings),
-            accent = Blue
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.Inventory2,
-            iconColor = Purple,
-            value = (statistics?.totalAssignedStands ?: 0).toString(),
-            title = stringResource(R.string.label_total_assigned_stands),
-            accent = Purple
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.ConfirmationNumber,
-            iconColor = Green,
-            value = (statistics?.totalAssignedSerials ?: 0).toString(),
-            title = stringResource(R.string.label_total_assigned_serials),
-            accent = Green
-        ),
-        SummaryCardData(
-            icon = Icons.Filled.Warning,
-            iconColor = WarningDark,
-            value = (statistics?.totalWarningsRegistered ?: 0).toString(),
-            title = stringResource(R.string.label_total_warnings_registered),
-            accent = WarningDark
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.Domain,
+                iconColor = Green,
+                value = (statistics?.totalActiveOrg ?: 0).toString(),
+                title = stringResource(R.string.label_total_active_organization),
+                accent = Green
+            )
         )
-    )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.Block,
+                iconColor = Red,
+                value = (statistics?.totalInactiveOrg ?: 0).toString(),
+                title = stringResource(R.string.label_total_inactive_organization),
+                accent = Red
+            )
+        )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.ReportProblem,
+                iconColor = WarningDark,
+                value = (statistics?.totalWarningOrg ?: 0).toString(),
+                title = stringResource(R.string.label_total_warning_organization),
+                accent = WarningDark
+            )
+        )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.WarningAmber,
+                iconColor = Orange,
+                value = (statistics?.totalOrangeOrg ?: 0).toString(),
+                title = stringResource(R.string.label_total_orange_organization),
+                accent = Orange
+            )
+        )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.Domain,
+                iconColor = Blue,
+                value = (statistics?.totalVisits ?: 0).toString(),
+                title = stringResource(R.string.label_total_meetings),
+                accent = Blue
+            )
+        )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.Inventory2,
+                iconColor = Purple,
+                value = (statistics?.totalAssignedStands ?: 0).toString(),
+                title = stringResource(R.string.label_total_assigned_stands),
+                accent = Purple
+            )
+        )
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.ConfirmationNumber,
+                iconColor = Green,
+                value = (statistics?.totalAssignedSerials ?: 0).toString(),
+                title = stringResource(R.string.label_total_assigned_serials),
+                accent = Green
+            )
+        )
+
+        // فقط برای سرپرست نمایش داده شود
+        if (isSupervisor) {
+
+            add(
+                SummaryCardData(
+                    icon = Icons.Filled.CheckCircleOutline,
+                    iconColor = Blue,
+                    value = (statistics?.totalUsingSerials ?: 0).toString(),
+                    title = stringResource(R.string.label_total_using_serials),
+                    accent = Blue
+                )
+            )
+
+            add(
+                SummaryCardData(
+                    icon = Icons.Filled.Cancel,
+                    iconColor = Red,
+                    value = (statistics?.totalCanceledSerials ?: 0).toString(),
+                    title = stringResource(R.string.label_total_canceled_serials),
+                    accent = Red
+                )
+            )
+        }
+
+        add(
+            SummaryCardData(
+                icon = Icons.Filled.Warning,
+                iconColor = WarningDark,
+                value = (statistics?.totalWarningsRegistered ?: 0).toString(),
+                title = stringResource(R.string.label_total_warnings_registered),
+                accent = WarningDark
+            )
+        )
+    }
+
+
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -282,8 +379,29 @@ fun DashboardScreen(
         ) {
             CustomHeader(
                 title = userFullName,
-                showBackButton = false
+                showBackButton = false,
+                actions = if (!isSupervisor) {
+                    {
+                        IconButton(
+                            onClick = { showAttendanceSheet = true },
+                            modifier = Modifier
+                                .size(50.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
+                                    shape = RoundedCornerShape(15.dp)
+                                )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = stringResource(R.string.label_attendance_open),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                } else null
+
             )
+
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -315,7 +433,7 @@ fun DashboardScreen(
 
                 // دسترسی سریع اصلی
                 item {
-                    QuickActionsSection(
+                    QuickActionsSection(isSupervisor = isSupervisor,
                         onQuickMeetingClick = {
                             dashboardViewModel.checkCanNavigateToAddMeeting {
                                 navController.navigate(Screen.AddMeeting.createRoute())
@@ -329,32 +447,19 @@ fun DashboardScreen(
                     )
                 }
                 // کارت‌های ردیابی خودکار و تردد (فقط ویزیتور)
-                if (!isSupervisor) {
-                    /* item {
-                         TrackingStatusCard(isActive = TrackingWindow.isInWindow())
-                     }*/
-                    item {
-                        AttendanceCard(
-                            records = todayRecords,
-                            isRecording = isRecording,
-                            onShowListClick = {
-                                navController.navigate(Screen.AttendanceHistory.route)
-                            }, onRegisterClick = {
-                                if (!hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) &&
-                                    !hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                ) {
-                                    foregroundPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.ACCESS_FINE_LOCATION,
-                                            Manifest.permission.ACCESS_COARSE_LOCATION
-                                        )
-                                    )
-                                }
-                                attendanceViewModel.registerAttendance()
-                            }
-                        )
-                    }
-                }
+                /*   if (!isSupervisor) {
+                      item {
+                            TrackingStatusCard(isActive = TrackingWindow.isInWindow())
+                       if (!isSupervisor) {
+                           item {
+                               AttendanceEntryButton(
+                                   onClick = {
+                                       showAttendanceSheet = true
+                                   }
+                               )
+                           }
+                       }
+                   }*/
 
 
                 // خلاصه وضعیت آماری
@@ -380,7 +485,7 @@ fun DashboardScreen(
                                     navController.navigate(Screen.AssignedStandsOrganizationList.route)
                                 }
                             },
-                            onReportClick = { navController.navigate(Screen.ReportMenu.route) },
+                            onReportClick = { navController.navigate(Screen.VisitorList.route) },
                             onMapClick = { navController.navigate(Screen.VisitorRoute.route) }
                         )
                     }
@@ -424,9 +529,40 @@ fun DashboardScreen(
                             }
                         }
                     }
-
                 }
+            }
 
+            if (showAttendanceSheet && !isSupervisor) {
+                AttendanceBottomSheet(
+                    records = todayRecords,
+                    isRecording = isRecording,
+                    onDismiss = {
+                        showAttendanceSheet = false
+                    },
+                    onRegisterClick = {
+
+                        val hasLocation =
+                            hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) ||
+                                    hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+                        if (hasLocation) {
+                            // مجوز از قبل داده شده؛ مستقیم ثبت کن
+                            attendanceViewModel.registerAttendance()
+                        } else {
+                            // ابتدا مجوز را بگیر؛ ثبت بعد از تأیید انجام می‌شود
+                            attendancePermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    },
+                    onShowHistoryClick = {
+                        showAttendanceSheet = false
+                        navController.navigate(Screen.AttendanceHistory.createRoute())
+                    }
+                )
             }
         }
     }
@@ -588,6 +724,7 @@ private fun UnifiedSyncCard(
 
 @Composable
 private fun QuickActionsSection(
+    isSupervisor: Boolean,
     onQuickMeetingClick: () -> Unit,
     onQuickOrganizationClick: () -> Unit
 ) {
@@ -605,13 +742,15 @@ private fun QuickActionsSection(
             onClick = onQuickOrganizationClick,
             modifier = Modifier.weight(1f)
         )
-        QuickActionCard(
-            title = stringResource(R.string.label_register_visit),
-            icon = Icons.Filled.AddLocationAlt,
-            gradient = listOf(Color(0xFF2E7D32), Color(0xFF43A047)),
-            onClick = onQuickMeetingClick,
-            modifier = Modifier.weight(1f)
-        )
+        if (isSupervisor) {
+            QuickActionCard(
+                title = stringResource(R.string.label_register_visit),
+                icon = Icons.Filled.AddLocationAlt,
+                gradient = listOf(Color(0xFF2E7D32), Color(0xFF43A047)),
+                onClick = onQuickMeetingClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -636,7 +775,7 @@ private fun QuickActionCard(
                 .background(Brush.horizontalGradient(gradient))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
@@ -646,34 +785,30 @@ private fun QuickActionCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    icon,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Text(
+                text = title,
+                color = Color.White,
+                style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
+
 /**
  * بخش خلاصه وضعیت آماری در قالب یک ردیف افقی با اسکرول نرم
  */
-
-
 @Composable
 private fun SummaryRowSection(
     summaryItems: List<SummaryCardData>,
@@ -821,16 +956,17 @@ fun QuickAccessSection(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SectionTitle(
-            stringResource(R.string.label_quick_access), Icons.Default.DashboardCustomize,
+            stringResource(R.string.label_quick_access),
+            Icons.Default.DashboardCustomize,
             titleColor = MaterialTheme.colorScheme.primary
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             QuickAccessTile(
                 title = stringResource(R.string.label_contract_organization),
@@ -840,6 +976,7 @@ fun QuickAccessSection(
                 onClick = onContractClick,
                 modifier = Modifier.weight(1f)
             )
+
             QuickAccessTile(
                 title = stringResource(R.string.label_advertising_stands),
                 icon = Icons.Filled.Storefront,
@@ -848,39 +985,28 @@ fun QuickAccessSection(
                 onClick = onAdvertisingClick,
                 modifier = Modifier.weight(1f)
             )
-        }
 
-           Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                QuickAccessTile(
-                    title = stringResource(R.string.label_reports),
-                    icon = Icons.Filled.Assessment,
-                    tint = PartnerManagementTheme.colors.purpleContainer,
-                    onTint = PartnerManagementTheme.colors.onPurpleContainer,
-                    onClick = onReportClick,
-                    modifier = Modifier.weight(1f)
-                )
-           /*     QuickAccessTile(
-                    title = stringResource(R.string.label_map),
-                    icon = Icons.Filled.Map,
-                    tint = PartnerManagementTheme.colors.infoContainer,
-                    onTint = PartnerManagementTheme.colors.onInfoContainer,
-                    onClick = onMapClick,
-                    modifier = Modifier.weight(1f)
-                )*/
-               QuickAccessTile(
-                   title = stringResource(R.string.label_tracking),
-                   icon = Icons.Filled.MyLocation,
-                   tint = PartnerManagementTheme.colors.infoContainer,
-                   onTint = PartnerManagementTheme.colors.onInfoContainer,
-                   onClick = onMapClick,
-                   modifier = Modifier.weight(1f)
-               )
-            }
+            QuickAccessTile(
+                title = stringResource(R.string.label_attendance_visitor),
+                icon = Icons.Filled.AccessTime,
+                tint = PartnerManagementTheme.colors.purpleContainer,
+                onTint = PartnerManagementTheme.colors.onPurpleContainer,
+                onClick = onReportClick,
+                modifier = Modifier.weight(1f)
+            )
+
+            QuickAccessTile(
+                title = stringResource(R.string.label_tracking),
+                icon = Icons.Filled.MyLocation,
+                tint = PartnerManagementTheme.colors.infoContainer,
+                onTint = PartnerManagementTheme.colors.onInfoContainer,
+                onClick = onMapClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
+
 
 @Composable
 private fun QuickAccessTile(
@@ -893,37 +1019,62 @@ private fun QuickAccessTile(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.height(86.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = tint.copy(alpha = 0.65f)),
-        border = BorderStroke(1.dp, onTint.copy(alpha = 0.15f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        modifier = modifier.height(104.dp),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            tint.copy(alpha = 0.65f)
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp,
+            pressedElevation = 5.dp
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(horizontal = 3.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = onTint,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(tint.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = onTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(9.dp))
+
             Text(
                 text = title,
-                style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = typography.labelMedium.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 15.sp,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
+
 
 @Composable
 private fun TrackingStatusCard(isActive: Boolean, modifier: Modifier = Modifier) {
@@ -959,201 +1110,6 @@ private fun TrackingStatusCard(isActive: Boolean, modifier: Modifier = Modifier)
                     style = typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun AttendanceCard(
-    records: List<AttendanceEntity>,
-    isRecording: Boolean,
-    onRegisterClick: () -> Unit,
-    onShowListClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val last = records.lastOrNull()
-
-    val nextIsOut = last?.type == AttendanceEntity.TYPE_IN
-
-    val actionColor = if (nextIsOut) {
-        Color(0xFFC62828)
-    } else {
-        Color(0xFF2E7D32)
-    }
-
-    val actionBackground = if (nextIsOut) {
-        Color(0xFFFFEBEE)
-    } else {
-        Color(0xFFE8F5E9)
-    }
-
-    val actionText = stringResource(
-        if (nextIsOut) {
-            R.string.label_attendance_register_out
-        } else {
-            R.string.label_attendance_register_in
-        }
-    )
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-
-            // Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .background(
-                            color = actionBackground,
-                            shape = RoundedCornerShape(14.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.AccessTime,
-                        contentDescription = null,
-                        tint = actionColor,
-                        modifier = Modifier.size(25.dp)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.label_attendance_card_title
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    if (last == null) {
-                        Text(
-                            text = stringResource(
-                                R.string.desc_attendance_none
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(
-                                R.string.desc_attendance_last,
-                                stringResource(
-                                    if (last.type == AttendanceEntity.TYPE_IN) {
-                                        R.string.label_attendance_type_in
-                                    } else {
-                                        R.string.label_attendance_type_out
-                                    }
-                                ),
-                                SimpleDateFormat(
-                                    "HH:mm",
-                                    Locale.getDefault()
-                                ).format(Date(last.timestamp)),
-                                records.size.toString()
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-// Register and attendance list buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Register button - 50%
-                Button(
-                    onClick = onRegisterClick,
-                    enabled = !isRecording,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = actionColor,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    if (isRecording) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(19.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            text = actionText,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // Attendance list button - 50%
-                OutlinedButton(
-                    onClick = onShowListClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.List,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(5.dp))
-
-                    Text(
-                        text = stringResource(R.string.label_attendance_show_list),
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1
-                    )
-
-                    if (records.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = "(${records.size})",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
             }
         }
     }

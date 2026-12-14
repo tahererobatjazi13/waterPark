@@ -379,6 +379,13 @@ private fun VisitorInfoCard(
                 value = item.subjectVisitName,
                 icon = Icons.Default.Subject
             )
+            HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
+
+            InfoRow(
+                label = stringResource(R.string.label_count_present_customer),
+                value = item.meeting.countPresentCustomer.toString(),
+                icon = Icons.Default.Badge
+            )
 
             val hasVisitor = !item.meeting.visitorName.isNullOrBlank() &&
                     item.meeting.visitorId != null

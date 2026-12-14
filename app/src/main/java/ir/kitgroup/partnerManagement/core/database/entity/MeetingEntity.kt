@@ -63,6 +63,8 @@ data class MeetingEntity(
 
     val flagInsUp: Boolean,
 
+    val countPresentCustomer: Int,
+
     // فیلدهای کنترل سینک
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
 

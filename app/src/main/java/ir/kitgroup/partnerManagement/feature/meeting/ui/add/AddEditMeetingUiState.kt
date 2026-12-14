@@ -32,7 +32,7 @@ data class AddEditMeetingUiState(
     val longitude: Double? = null,
     val images: List<OrganizationImageItem> = emptyList(),
     val isDeletingAttachmentId: String? = null ,
-
+    val countPresentCustomer: String = "",
     // داده‌های Dropdown و کمکی
     val organizations: List<OrganizationWithDetail> = emptyList(),
     val visitSubjects: List<VisitSubjectEntity> = emptyList(),

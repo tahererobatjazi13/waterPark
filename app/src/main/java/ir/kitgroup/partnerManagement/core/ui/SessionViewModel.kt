@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.kitgroup.partnerManagement.core.database.AppDatabase
+import ir.kitgroup.partnerManagement.core.repository.AppConfigRepository
 import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.feature.login.domain.UserSession
 import kotlinx.coroutines.Dispatchers
@@ -20,9 +21,16 @@ import javax.inject.Inject
 @HiltViewModel
 class SessionViewModel @Inject constructor(
     private val mainPreferences: MainPreferences,
-    private val database: AppDatabase
+    private val appConfigRepository: AppConfigRepository,
+    private val database: AppDatabase,
 ) : ViewModel() {
 
+    val appConfig = appConfigRepository.observeConfig()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
     // =========================================================
     // Session
     // =========================================================
@@ -84,70 +92,13 @@ class SessionViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null
         )
-    val centerName: StateFlow<String?> =
-        mainPreferences.centerName
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
+    val visitorType: StateFlow<Int?> =
+        mainPreferences.visitorType.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
 
-
-    val centerBrandName: StateFlow<String?> =
-        mainPreferences.centerBrandName
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerPhone: StateFlow<String?> =
-        mainPreferences.centerPhone
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerSupportPhone: StateFlow<String?> =
-        mainPreferences.centerSupportPhone
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerAddress: StateFlow<String?> =
-        mainPreferences.centerAddress
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerWebsite: StateFlow<String?> =
-        mainPreferences.centerWebsite
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerLatitude: StateFlow<String?> =
-        mainPreferences.centerLatitude
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-    val centerLongitude: StateFlow<String?> =
-        mainPreferences.centerLongitude
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
 
     val isLoggedIn: StateFlow<Boolean> =
         mainPreferences.isLoggedIn.stateIn(

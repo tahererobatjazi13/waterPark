@@ -30,6 +30,8 @@ import androidx.core.content.ContextCompat
 import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import ir.kitgroup.partnerManagement.core.ui.model.OrganizationImageItem
 import ir.kitgroup.partnerManagement.core.ui.util.AttachmentContext
@@ -224,6 +226,7 @@ fun AddEditMeetingScreen(
         onVisitorSelected = viewModel::onVisitorSelected,
         onPersonSelected = viewModel::onPersonSelected,
         onStatusChanged = viewModel::onStatusChanged,
+        onCountPresentCustomerChanged = viewModel::onCountPresentCustomerChanged,
         onDescriptionChanged = viewModel::onDescriptionChanged,
         onSubmit = { viewModel.submitMeeting(onSuccessSave) },
         modifier = modifier,
@@ -270,6 +273,7 @@ fun AddEditMeetingContent(
     onVisitorSelected: (id: String, name: String) -> Unit,
     onPersonSelected: (id: String?, name: String) -> Unit,
     onStatusChanged: (MeetingStatus) -> Unit,
+    onCountPresentCustomerChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -433,6 +437,20 @@ fun AddEditMeetingContent(
                         )
                     }
 
+                    CustomEditTextField(
+                        value = uiState.countPresentCustomer,
+                        onValueChange = { value ->
+                            onCountPresentCustomerChanged(value.filter { it.isDigit() })
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        label = stringResource(R.string.label_count_present_customer),
+                        placeholder = stringResource(R.string.hint_count_present_customer),
+                        isRequired = false,
+                        leadingIcon = null
+                    )
+
                     // توضیحات
                     CustomDescriptionField(
                         label = stringResource(R.string.label_description),
@@ -485,9 +503,14 @@ fun AddEditMeetingContent(
             DatePickerDialog(
                 onDismiss = { showVisitScheduledDatePicker = false },
                 onDateSelected = { date ->
-                    val formatted = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(Locale.US, "%02d", date.day)
-                    }"
+                    val formatted = String.format(
+                        Locale.US,
+                        "%04d/%02d/%02d",
+                        date.year,
+                        date.month,
+                        date.day
+                    )
+
                     onScheduledDateSelected(formatted)
                     showVisitScheduledDatePicker = false
                 }
@@ -498,9 +521,14 @@ fun AddEditMeetingContent(
             DatePickerDialog(
                 onDismiss = { showVisitRealDatePicker = false },
                 onDateSelected = { date ->
-                    val formatted = "${date.year}/${String.format(Locale.US, "%02d", date.month)}/${
-                        String.format(Locale.US, "%02d", date.day)
-                    }"
+                    val formatted = String.format(
+                        Locale.US,
+                        "%04d/%02d/%02d",
+                        date.year,
+                        date.month,
+                        date.day
+                    )
+
                     onRealDateSelected(formatted)
                     showVisitRealDatePicker = false
                 }

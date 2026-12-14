@@ -54,6 +54,10 @@ import ir.kitgroup.partnerManagement.core.ui.util.PersonOrganizationRole
 import ir.kitgroup.partnerManagement.core.ui.util.isNetworkError
 import ir.kitgroup.partnerManagement.core.ui.util.mapDtosToImageItems
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
+import ir.kitgroup.partnerManagement.core.repository.NeshanRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class AddEditOrganizationViewModel @Inject constructor(
@@ -64,8 +68,22 @@ class AddEditOrganizationViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val personRepository: OrganizationPersonRepository,
     private val mainPreferences: MainPreferences,
+    private val neshanRepository: NeshanRepository,
+    private val appConfigDao: AppConfigDao,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private fun calculateDistance(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Float {
+        val location1 = android.location.Location("").apply {
+            latitude = lat1
+            longitude = lng1
+        }
+        val location2 = android.location.Location("").apply {
+            latitude = lat2
+            longitude = lng2
+        }
+        return location1.distanceTo(location2)
+    }
 
     private val organizationIdArg: String? = savedStateHandle["organizationId"]
     val isEditMode: Boolean = !organizationIdArg.isNullOrBlank()
@@ -89,6 +107,14 @@ class AddEditOrganizationViewModel @Inject constructor(
     private val _uiEvent = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val uiEvent = _uiEvent.asSharedFlow()
 
+    val neshanMapKey: StateFlow<String> = appConfigDao.observeConfig()
+        .map { config -> config?.neshanMobileMapKey.orEmpty() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = ""
+        )
+
     private var regionsJob: Job? = null
 
     init {
@@ -107,12 +133,14 @@ class AddEditOrganizationViewModel @Inject constructor(
                 emptyList()
             }
             val defaultVisitorId = mainPreferences.getVisitorId()
+            val visitorType = mainPreferences.visitorType.firstOrNull()
 
             _uiState.update { state ->
                 state.copy(
                     cities = cities,
                     visitors = visitors,
-                    visitorId = state.visitorId.ifBlank { defaultVisitorId }
+                    visitorId = state.visitorId.ifBlank { defaultVisitorId },
+                    visitorType = visitorType
                 )
             }
 
@@ -157,10 +185,13 @@ class AddEditOrganizationViewModel @Inject constructor(
 
                 // الف: نمایش فوری از دیتابیس محلی
                 val cachedEntities = try {
-                    attachmentFileDao.getOrganizationAttachments(organizationIdArg)
+                    withContext(Dispatchers.IO) {
+                        attachmentFileDao.getOrganizationAttachments(organizationIdArg)
+                    }
                 } catch (e: Exception) {
                     emptyList()
                 }
+
                 if (cachedEntities.isNotEmpty()) {
                     _uiState.update {
                         it.copy(
@@ -258,6 +289,9 @@ class AddEditOrganizationViewModel @Inject constructor(
     fun onLocationChange(lat: Double?, lng: Double?) =
         _uiState.update { it.copy(latitude = lat, longitude = lng) }
 
+    fun onCurrentUserLocationChange(lat: Double?, lng: Double?) =
+        _uiState.update { it.copy(currentUserLatitude = lat, currentUserLongitude = lng) }
+
     fun onVisitorSelected(visitorId: String) {
         _uiState.update { it.copy(visitorId = visitorId) }
         visitorRepository.getAllVisitors()
@@ -323,10 +357,49 @@ class AddEditOrganizationViewModel @Inject constructor(
             return
         }
 
+
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
             try {
+                // بررسی فاصله برای ویزیتور حضوری
+                if (state.visitorType == 1) {
+                    val orgLat = state.latitude
+                    val orgLng = state.longitude
+                    val userLat = state.currentUserLatitude
+                    val userLng = state.currentUserLongitude
+
+                    if (orgLat == null || orgLng == null) {
+                        _uiEvent.tryEmit(UiEvent.ShowError(UiText.DynamicString("لطفاً موقعیت سازمان را انتخاب کنید")))
+                        return@launch
+                    }
+
+                    if (userLat == null || userLng == null) {
+                        _uiEvent.tryEmit(UiEvent.ShowError(UiText.DynamicString("موقعیت مکانی شما در دسترس نیست")))
+                        return@launch
+                    }
+
+                    // خواندن فاصله مجاز از دیتابیس
+                    // val appConfig = withContext(Dispatchers.IO) {
+                    val appConfig = appConfigDao.getConfig()
+                    //  }
+
+                    val maxDistance = appConfig
+                        ?.approximateVisitorDistance
+                        ?.toFloatOrNull() ?: 10f
+                    val distance = calculateDistance(userLat, userLng, orgLat, orgLng)
+                    if (distance > maxDistance) {
+                        _uiEvent.tryEmit(
+                            UiEvent.ShowError(
+                                UiText.DynamicString(
+                                    "شما به عنوان ویزیتور حضوری باید در شعاع ${maxDistance.toInt()} متری سازمان باشید. فاصله فعلی: ${distance.toInt()} متر"
+                                )
+                            )
+                        )
+                        return@launch
+                    }
+                }
+
                 val currentTimestamp = System.currentTimeMillis()
                 val isoTimestamp = getCurrentIsoUtcTimestamp()
 
@@ -858,4 +931,51 @@ class AddEditOrganizationViewModel @Inject constructor(
         }
     }
 
+    fun onSelectedLocation(
+        latitude: Double,
+        longitude: Double
+    ) {
+        onLocationChange(latitude, longitude)
+
+        viewModelScope.launch {
+            try {
+                // دریافت تنظیمات از Room
+                val appConfig = appConfigDao.getConfig()
+
+                val apiKey = appConfig?.neshanApiKey.orEmpty()
+
+                if (apiKey.isBlank()) {
+                    Log.e("NeshanReverse", "کلید API نشان در تنظیمات موجود نیست")
+                    return@launch
+                }
+
+                val result = neshanRepository.getAddress(
+                    apiKey = apiKey,
+                    latitude = latitude,
+                    longitude = longitude
+                )
+
+                result.onSuccess { response ->
+                    val address = response.formattedAddress.orEmpty()
+
+                    if (address.isNotBlank()) {
+                        onAddressChange(address)
+
+                        Log.d("NeshanReverse", "آدرس دریافت شد: $address")
+                    }
+                }
+
+                result.onFailure { error ->
+                    Log.e(
+                        "NeshanReverse",
+                        "خطا در دریافت آدرس: ${error.message}",
+                        error
+                    )
+                }
+
+            } catch (e: Exception) {
+                Log.e("NeshanReverse", "خطا در خواندن تنظیمات نشان", e)
+            }
+        }
+    }
 }

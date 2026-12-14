@@ -1,59 +1,73 @@
 package ir.kitgroup.partnerManagement.feature.attendance
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.kitgroup.partnerManagement.R
-import ir.kitgroup.partnerManagement.core.database.entity.AttendanceEntity
-import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import ir.kitgroup.partnerManagement.core.network.model.AttendanceDto
+import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
+import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.changeDate
 import ir.kitgroup.partnerManagement.core.ui.util.dateStringToUtcMillis
+import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
+import ir.kitgroup.partnerManagement.core.ui.util.jalaliToGregorian
 import ir.kitgroup.partnerManagement.core.ui.util.getTodayDateString
 import ir.kitgroup.partnerManagement.core.ui.components.DatePickerDialog
-import ir.kitgroup.partnerManagement.core.ui.util.jalaliToGregorian
-import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
-
+import ir.kitgroup.partnerManagement.core.ui.components.EmptyState
+import ir.kitgroup.partnerManagement.core.ui.util.DataState
+import ir.kitgroup.partnerManagement.core.ui.util.isInternetAvailable
+import ir.kitgroup.partnerManagement.core.ui.components.BouncingDotsIndicator
 
 @Composable
 fun AttendanceHistoryScreen(
+    visitorId: String? = null,
     onBack: () -> Unit,
+    onLocationClick: (Double, Double) -> Unit = { _, _ -> },
     viewModel: AttendanceHistoryViewModel = hiltViewModel()
 ) {
-    val records by viewModel.records.collectAsStateWithLifecycle()
+    val attendanceState by viewModel.attendanceState.collectAsStateWithLifecycle()
 
-    // تاریخ انتخاب‌شده؛ مقدار آن دقیقاً با فرمت دیتابیس است.
+    val context = LocalContext.current
+
     var selectedDate by rememberSaveable {
         mutableStateOf(getTodayDateString())
     }
@@ -62,32 +76,62 @@ fun AttendanceHistoryScreen(
         mutableStateOf(false)
     }
 
+    // بارگذاری تردد‌ها هنگام تغییر تاریخ
+    LaunchedEffect(selectedDate) {
+        val online = isInternetAvailable(context)
+
+        viewModel.ensureAttendanceLoaded(
+            targetVisitorId = visitorId,
+            date = selectedDate,
+            isOnline = online
+        )
+    }
+
     // فقط ترددهای تاریخ انتخاب‌شده
-    val filteredRecords = remember(records, selectedDate) {
-        records
-            .filter { it.date == selectedDate }
-            .sortedByDescending { it.timestamp }
+    val filteredRecords = remember(attendanceState) {
+        (attendanceState as? DataState.Success)
+            ?.data
+            .orEmpty()
     }
 
     val selectedJalaliDate = remember(selectedDate) {
         formatJalaliDate(selectedDate)
     }
+
+    val openLocation: (AttendanceDto) -> Unit = { record ->
+        val lat = record.latitude
+        val lng = record.longitude
+
+        if (lat == null || lng == null) {
+            Toast.makeText(
+                context,
+                "برای این تردد موقعیت مکانی ثبت نشده است",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            val uri = Uri.parse("geo:$lat,$lng?q=$lat,$lng")
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+
+            try {
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "برنامه نقشه‌ای روی گوشی پیدا نشد",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background
     ) {
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(it)
         ) {
-
-            CustomHeader(
-                title = stringResource(R.string.label_attendance_history_title),
-                showBackButton = true,
-                onBackClick = onBack
-            )
-
             // انتخاب تاریخ
             AttendanceDateSelector(
                 selectedDate = selectedJalaliDate,
@@ -132,46 +176,101 @@ fun AttendanceHistoryScreen(
                 }
             }
 
-            if (filteredRecords.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "ترددی برای این تاریخ ثبت نشده است",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            when (val state = attendanceState) {
 
-                        Text(
-                            text = "تاریخ دیگری را انتخاب کنید",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                is DataState.Idle -> {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
+                is DataState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BouncingDotsIndicator(
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(
-                        items = filteredRecords,
-                        key = { it.id }
-                    ) { record ->
-                        AttendanceRow(record = record)
+
+                is DataState.Error -> {
+                    val errorMessage = (attendanceState as DataState.Error).error.asString(context)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+
+                        Text(
+                            text = state.error.asString(context),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        CustomButton(
+                            text = stringResource(R.string.label_retry),
+                            onClick = {
+                                val online = isInternetAvailable(context)
+
+                                viewModel.retry(
+                                    visitorId = visitorId,
+
+                                    date = selectedDate,
+                                    isOnline = online
+                                )
+                            },
+                            fillMaxWidth = false
+                        )
+                    }
+                }
+
+                is DataState.Success -> {
+                    attendanceState
+                    if (state.data.isEmpty()) {
+
+                        EmptyState(
+                            textRes = R.string.msg_no_item_found,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        )
+
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentPadding = PaddingValues(
+                                horizontal = 16.dp,
+                                vertical = 8.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+
+                            items(
+                                items = state.data
+
+                            ) { record ->
+
+                                AttendanceRow(
+                                    record = record,
+                                    onClick = {
+                                        record.latitude?.let { lat ->
+                                            record.longitude?.let { lng ->
+                                                onLocationClick(lat, lng)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -185,8 +284,6 @@ fun AttendanceHistoryScreen(
                 showDatePicker = false
             },
             onDateSelected = { jalaliDate ->
-
-                // تبدیل تاریخ انتخاب‌شده شمسی به رشته
                 val jalaliString = buildString {
                     append(jalaliDate.year)
                     append("/")
@@ -194,11 +291,7 @@ fun AttendanceHistoryScreen(
                     append("/")
                     append(jalaliDate.day.toString().padStart(2, '0'))
                 }
-
-                // تبدیل تاریخ شمسی به میلادی برای تطبیق با دیتابیس
                 selectedDate = jalaliToGregorian(jalaliString).toString()
-
-                // بستن تقویم
                 showDatePicker = false
             }
         )
@@ -228,7 +321,6 @@ private fun AttendanceDateSelector(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
             Text(
                 text = "تاریخ موردنظر",
                 style = MaterialTheme.typography.labelMedium,
@@ -248,7 +340,7 @@ private fun AttendanceDateSelector(
                         vertical = 10.dp
                     )
                 ) {
-                    Text("روز قبل")
+                    Text(stringResource(R.string.label_previous_day))
                 }
 
                 Button(
@@ -275,7 +367,7 @@ private fun AttendanceDateSelector(
                         vertical = 10.dp
                     )
                 ) {
-                    Text("روز بعد")
+                    Text(stringResource(R.string.label_next_day))
                 }
             }
         }
@@ -284,27 +376,36 @@ private fun AttendanceDateSelector(
 
 @Composable
 private fun AttendanceRow(
-    record: AttendanceEntity
+    record: AttendanceDto,
+    onClick: () -> Unit
 ) {
-    val isIn = record.type == AttendanceEntity.TYPE_IN
+    // طبق Swagger سرور: 1 = ورود، 2 = خروج
+    val isIn = record.attendanceType == 1
+    val hasLocation = record.latitude?.let { lat ->
+        record.longitude?.let { lng ->
+            lat != 0.0 &&
+                    lng != 0.0 &&
+                    lat in -90.0..90.0 &&
+                    lng in -180.0..180.0
+        }
+    } ?: false
 
     val statusColor = if (isIn) {
         Color(0xFF2E7D32)
     } else {
         Color(0xFFC62828)
     }
-
+    val appColors = LocalPartnerManagementColors.current
     val statusBackground = statusColor.copy(alpha = 0.10f)
 
     Card(
+        onClick = { if (hasLocation) onClick() },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        border = BorderStroke(width = 0.8.dp, color = appColors.border.copy(alpha = 0.8f))
     ) {
         Column(
             modifier = Modifier
@@ -312,13 +413,11 @@ private fun AttendanceRow(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-
                 // نوع تردد
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -353,7 +452,7 @@ private fun AttendanceRow(
                     )
 
                     Text(
-                        text = record.time,
+                        text = record.attendanceTime ?: "--:--",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -363,9 +462,7 @@ private fun AttendanceRow(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(
-                    alpha = 0.35f
-                ),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                 shape = RoundedCornerShape(1.dp)
             ) {
                 Spacer(
@@ -381,12 +478,8 @@ private fun AttendanceRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (record.lat != null && record.lng != null) {
-                        "●"
-                    } else {
-                        "○"
-                    },
-                    color = if (record.lat != null && record.lng != null) {
+                    text = if (hasLocation) "●" else "○",
+                    color = if (hasLocation) {
                         Color(0xFF2E7D32)
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -394,13 +487,10 @@ private fun AttendanceRow(
                 )
 
                 Text(
-                    text = stringResource(
-                        if (record.lat != null && record.lng != null) {
-                            R.string.desc_attendance_has_location
-                        } else {
-                            R.string.desc_attendance_no_location
-                        }
-                    ),
+                    text = if (hasLocation)
+                        stringResource(R.string.desc_attendance_has_location) + " (مشاهده روی نقشه)"
+                    else
+                        stringResource(R.string.desc_attendance_no_location),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
