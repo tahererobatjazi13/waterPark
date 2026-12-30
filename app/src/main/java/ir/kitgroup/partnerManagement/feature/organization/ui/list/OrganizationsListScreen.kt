@@ -16,9 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.*
@@ -29,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,23 +47,37 @@ import coil.request.ImageRequest
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.database.entity.AttachmentFileEntity
 import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
+import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.*
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.SyncStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
+import ir.kitgroup.partnerManagement.core.ui.util.UserRole
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
 import ir.kitgroup.partnerManagement.feature.dashboard.ui.DashboardViewModel
 import java.io.File
+import ir.kitgroup.partnerManagement.core.database.entity.VisitorEntity
+import ir.kitgroup.partnerManagement.core.ui.util.VisitDateFilter
 
 @Composable
 fun OrganizationsListScreen(
     onOrganizationClick: (String) -> Unit,
     onAddOrganizationClick: () -> Unit,
     onLocationClick: ((latitude: Double, longitude: Double) -> Unit)? = null,
+    onBatchAddMeetingClick: (List<String>) -> Unit,
     organizationsListViewModel: OrganizationsListViewModel = hiltViewModel(),
-    dashboardViewModel: DashboardViewModel = hiltViewModel()
+    dashboardViewModel: DashboardViewModel = hiltViewModel(),
+    sessionViewModel: SessionViewModel = hiltViewModel()
 ) {
+
+    val roleCode by sessionViewModel.roleCode.collectAsState()
+    val currentRole = remember(roleCode) { UserRole.fromCode(roleCode.toString()) }
+    val isSupervisor = currentRole == UserRole.SUPERVISOR
+
+    val visitors by organizationsListViewModel.visitors.collectAsStateWithLifecycle()
+    val selectedVisitorId = organizationsListViewModel.selectedVisitorId
+
     val appColors = LocalPartnerManagementColors.current
     val organizations by organizationsListViewModel.organizations.collectAsStateWithLifecycle()
     val statusOptions = remember { OrganizationStatus.entries }
@@ -77,6 +94,7 @@ fun OrganizationsListScreen(
     val availableRegions by organizationsListViewModel.availableRegions.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    var selectedVisitDateFilter by rememberSaveable { mutableStateOf<VisitDateFilter?>(null) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -90,7 +108,6 @@ fun OrganizationsListScreen(
         }
     }
 
-
     LaunchedEffect(organizationsListViewModel.uiEvent) {
         organizationsListViewModel.uiEvent.collect { event ->
             when (event) {
@@ -103,8 +120,18 @@ fun OrganizationsListScreen(
         }
     }
 
+
     val filteredOrganizations =
-        remember(organizations, searchQuery, selectedStatus, isWarningOnly, selectedRegionName) {
+        remember(
+            organizations,
+            searchQuery,
+            selectedStatus,
+            isWarningOnly,
+            selectedRegionName,
+            selectedVisitorId,
+            selectedVisitDateFilter,
+            isSupervisor
+        ) {
             organizations?.filter { item ->
                 val query = searchQuery.trim()
                 val matchesSearch = query.isBlank() ||
@@ -122,7 +149,82 @@ fun OrganizationsListScreen(
                 val matchesRegion =
                     selectedRegionName == null || item.regionName == selectedRegionName
 
-                matchesSearch && matchesStatus && matchesWarning && matchesRegion
+                val matchesVisitor = !isSupervisor || selectedVisitorId == null || run {
+                    val targetVisitorId = selectedVisitorId.trim()
+                    val orgActiveVisitorId = item.organization.activeVisitorId?.trim()
+                    val orgVisitorId = item.organization.visitorId?.trim()
+
+                    (orgActiveVisitorId?.equals(targetVisitorId, ignoreCase = true) == true) ||
+                            (orgVisitorId?.equals(targetVisitorId, ignoreCase = true) == true)
+                }
+                val matchesVisitDate = when (val filter = selectedVisitDateFilter) {
+                    null -> true
+                    VisitDateFilter.NOT_VISITED -> {
+                        item.organization.lastVisitDate.isNullOrBlank()
+                    }
+
+                    else -> {
+                        val visitDateStr = item.organization.lastVisitDate
+                        if (visitDateStr.isNullOrBlank()) {
+                            false
+                        } else {
+                            try {
+                                val format = java.text.SimpleDateFormat(
+                                    "yyyy-MM-dd'T'HH:mm:ss",
+                                    java.util.Locale.US
+                                )
+                                val date = format.parse(visitDateStr)
+                                if (date != null) {
+                                    val calNow = java.util.Calendar.getInstance().apply {
+                                        set(java.util.Calendar.HOUR_OF_DAY, 0)
+                                        set(java.util.Calendar.MINUTE, 0)
+                                        set(java.util.Calendar.SECOND, 0)
+                                        set(java.util.Calendar.MILLISECOND, 0)
+                                    }
+
+                                    val calVisit = java.util.Calendar.getInstance().apply {
+                                        time = date
+                                        set(java.util.Calendar.HOUR_OF_DAY, 0)
+                                        set(java.util.Calendar.MINUTE, 0)
+                                        set(java.util.Calendar.SECOND, 0)
+                                        set(java.util.Calendar.MILLISECOND, 0)
+                                    }
+
+                                    val diffDays =
+                                        ((calVisit.timeInMillis - calNow.timeInMillis) / (24 * 60 * 60 * 1000)).toInt()
+
+                                    when (filter) {
+                                        VisitDateFilter.NOT_VISITED -> false
+
+                                        VisitDateFilter.TODAY -> diffDays == 0
+
+                                        VisitDateFilter.YESTERDAY -> diffDays == -1
+
+                                        VisitDateFilter.TOMORROW -> diffDays == 1
+
+                                        VisitDateFilter.LAST_WEEK -> diffDays in -7..-1
+
+                                        VisitDateFilter.LAST_TWO_WEEKS -> diffDays in -14..-1
+
+                                        VisitDateFilter.LAST_MONTH -> diffDays in -30..-1
+
+                                        VisitDateFilter.NEXT_WEEK -> diffDays in 1..7
+
+                                        VisitDateFilter.NEXT_TWO_WEEKS -> diffDays in 1..14
+
+                                        VisitDateFilter.NEXT_MONTH -> diffDays in 1..30
+
+                                        else -> false
+                                    }
+                                } else false
+                            } catch (e: Exception) {
+                                false
+                            }
+                        }
+                    }
+                }
+
+                matchesSearch && matchesStatus && matchesWarning && matchesRegion && matchesVisitor && matchesVisitDate
             }
         }
 
@@ -178,14 +280,84 @@ fun OrganizationsListScreen(
                     .fillMaxSize()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp)
             ) {
-                // جستجو
+                // ۱. باکس جستجو
                 FilterSection(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     hint = stringResource(R.string.hint_search_organization)
                 )
 
-                // ردیف اول: چیپ‌های فیلتر سریع (وضعیت‌ها و اخطار)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // لیبل نشان‌دهنده فیلترها
+                        item {
+                            Row(
+                                modifier = Modifier.height(38.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_filter),
+                                    contentDescription = null,
+                                    tint = appColors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.label_filters),
+                                    color = appColors.textSecondary,
+                                    style = typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        // چیپ بازاریاب ویژه سرپرست
+                        if (isSupervisor && visitors.isNotEmpty()) {
+                            item {
+                                OrganizationsVisitorFilterChip(
+                                    visitors = visitors,
+                                    selectedVisitorId = selectedVisitorId,
+                                    onVisitorSelected = { visitorId ->
+                                        organizationsListViewModel.onVisitorSelected(visitorId)
+                                    },
+                                    onClearVisitor = {
+                                        organizationsListViewModel.onVisitorSelected(null)
+                                    }
+                                )
+                            }
+                        }
+
+                        // چیپ فیلتر تاریخ آخرین بازدید
+                        item {
+                            OrganizationsVisitDateFilterChip(
+                                selectedFilter = selectedVisitDateFilter,
+                                onSelectFilter = { selectedVisitDateFilter = it }
+                            )
+                        }
+
+                        // چیپ منطقه در کنار چیپ بازاریاب
+                        if (availableRegions.isNotEmpty()) {
+                            item {
+                                OrganizationsRegionFilterChip(
+                                    availableRegions = availableRegions,
+                                    selectedRegionName = selectedRegionName,
+                                    onSelectRegion = { organizationsListViewModel.onSelectRegion(it) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+
+                // چیپ‌های فیلتر سریع (اخطار و وضعیت‌ها)
                 OrganizationsQuickFilterChips(
                     selectedStatus = selectedStatus,
                     statusOptions = statusOptions,
@@ -194,48 +366,78 @@ fun OrganizationsListScreen(
                     onToggleWarningOnly = { isWarningOnly = !isWarningOnly }
                 )
 
-                // ردیف دوم: چیپ‌های مناطق (در صورت وجود منطقه)
-                if (availableRegions.isNotEmpty()) {
-                    OrganizationsRegionFilterRow(
-                        modifier = Modifier.offset(y = (-4).dp),
-                        availableRegions = availableRegions,
-                        selectedRegionName = selectedRegionName,
-                        onSelectRegion = { organizationsListViewModel.onSelectRegion(it) }
-                    )
-                }
-
+// نمایش تعداد نتایج و دکمه پاک کردن فیلترها و ثبت بازدید گروهی
                 if (filteredOrganizations != null) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        Text(
-                            text = "${filteredOrganizations.size} سازمان یافت شد",
-                            style = typography.labelMedium,
-                            color = appColors.textSecondary
-                        )
-
-                        if (selectedStatus != null || isWarningOnly || selectedRegionName != null || searchQuery.isNotBlank()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "حذف همه فیلترها",
+                                text = "${filteredOrganizations.size} سازمان یافت شد",
                                 style = typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .clickable(
+                                color = appColors.textSecondary
+                            )
+
+                            if (
+                                selectedStatus != null ||
+                                isWarningOnly ||
+                                selectedRegionName != null ||
+                                selectedVisitorId != null ||
+                                selectedVisitDateFilter != null ||
+                                searchQuery.isNotBlank()
+                            ) {
+                                Text(
+                                    text = "حذف همه فیلترها",
+                                    style = typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
                                     ) {
                                         selectedStatus = null
                                         isWarningOnly = false
                                         organizationsListViewModel.onSelectRegion(null)
+                                        organizationsListViewModel.onVisitorSelected(null)
+                                        selectedVisitDateFilter = null
                                         searchQuery = ""
                                     }
-                            )
+                                )
+                            }
                         }
-                    }
+
+                        // دکمه ثبت بازدید گروهی (فقط برای سرپرست وقتی سازمان‌ها فیلتر شده‌اند)
+                        if (isSupervisor && filteredOrganizations.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Button(
+                                onClick = {
+                                    val orgIds = filteredOrganizations.map { it.organization.organizationId }
+                                    onBatchAddMeetingClick(orgIds) // <--- ارسال لیست شناسه‌ها
+                                },
+                                modifier = Modifier.fillMaxWidth().height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DateRange,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "ثبت بازدید گروهی برای این ${filteredOrganizations.size} سازمان",
+                                    style = typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -301,6 +503,66 @@ fun OrganizationsListScreen(
                                     }
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * باکس فیلتر بازاریاب (ویژه سرپرست) با استفاده از FilterChipSurface
+ */
+@Composable
+private fun OrganizationsVisitorFilterRow(
+    visitors: List<VisitorEntity>,
+    selectedVisitorId: String?,
+    onVisitorSelected: (String) -> Unit,
+    onClearVisitor: () -> Unit
+) {
+    var visitorExpanded by remember { mutableStateOf(false) }
+
+    val selectedVisitor = visitors.firstOrNull { it.visitorId == selectedVisitorId }
+    val visitorText =
+        selectedVisitor?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.label_visitor)
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            item {
+                Box {
+                    FilterChipSurface(
+                        text = visitorText,
+                        isActive = selectedVisitorId != null,
+                        icon = Icons.Default.Person,
+                        onClick = { visitorExpanded = true },
+                        onClear = {
+                            onClearVisitor()
+                            visitorExpanded = false
+                        }
+                    )
+
+                    DropdownMenu(
+                        expanded = visitorExpanded,
+                        onDismissRequest = { visitorExpanded = false }
+                    ) {
+                        visitors.forEach { visitor ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = visitor.name.orEmpty(),
+                                        style = typography.labelMedium
+                                    )
+                                },
+                                onClick = {
+                                    onVisitorSelected(visitor.visitorId)
+                                    visitorExpanded = false
+                                }
+                            )
                         }
                     }
                 }
@@ -389,10 +651,13 @@ private fun OrganizationsQuickFilterChips(
         }
     }
 }
+/*
 
+*/
 /**
  * ردیف مجزا برای فیلتر مناطق (Regions)
- */
+ *//*
+
 @Composable
 private fun OrganizationsRegionFilterRow(
     availableRegions: List<String>,
@@ -408,7 +673,6 @@ private fun OrganizationsRegionFilterRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // امکان پاک کردن انتخاب منطقه یا نمایش همه مناطق
             item {
                 val isSelected = selectedRegionName == null
                 FilterChip(
@@ -434,7 +698,6 @@ private fun OrganizationsRegionFilterRow(
                 )
             }
 
-            // چیپ‌های مناطق
             items(availableRegions) { regionName ->
                 val isSelected = selectedRegionName == regionName
                 FilterChip(
@@ -457,6 +720,66 @@ private fun OrganizationsRegionFilterRow(
                         enabled = true,
                         selected = isSelected
                     )
+                )
+            }
+        }
+    }
+}
+
+*/
+
+/**
+ * چیپ فیلتر منطقه با منوی کشویی (مشابه فیلتر بازاریاب)
+ */
+@Composable
+private fun OrganizationsRegionFilterChip(
+    availableRegions: List<String>,
+    selectedRegionName: String?,
+    onSelectRegion: (String?) -> Unit
+) {
+    var regionExpanded by remember { mutableStateOf(false) }
+    val regionText = selectedRegionName ?: "منطقه"
+
+    Box {
+        FilterChipSurface(
+            text = regionText,
+            isActive = selectedRegionName != null,
+            icon = Icons.Default.LocationOn,
+            onClick = { regionExpanded = true },
+            onClear = {
+                onSelectRegion(null)
+                regionExpanded = false
+            }
+        )
+
+        DropdownMenu(
+            expanded = regionExpanded,
+            onDismissRequest = { regionExpanded = false }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = "همه مناطق",
+                        style = typography.labelMedium
+                    )
+                },
+                onClick = {
+                    onSelectRegion(null)
+                    regionExpanded = false
+                }
+            )
+            availableRegions.forEach { region ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = region,
+                            style = typography.labelMedium
+                        )
+                    },
+                    onClick = {
+                        onSelectRegion(region)
+                        regionExpanded = false
+                    }
                 )
             }
         }
@@ -669,20 +992,17 @@ fun OrganizationCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // سمت راست: تاریخ آخرین بازدید
                 val lastVisitDate = formatJalaliDate(item.organization.lastVisitDate)
 
                 if (!lastVisitDate.isNullOrBlank()) {
                     Text(
                         text = "تاریخ آخرین بازدید: $lastVisitDate",
-                        style = typography.labelSmall,
-                        color = appColors.textSecondary,
-                        fontWeight = FontWeight.Medium,
+                        style = typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
 
-                // سمت چپ: دکمه‌های تماس و مسیریابی
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -701,7 +1021,7 @@ fun OrganizationCard(
                                 imageVector = Icons.Default.Call,
                                 contentDescription = "تماس سریع",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -720,7 +1040,7 @@ fun OrganizationCard(
                                 imageVector = Icons.Default.Directions,
                                 contentDescription = "مسیریابی",
                                 tint = appColors.success,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -730,6 +1050,103 @@ fun OrganizationCard(
             if (isPendingSync) {
                 Spacer(modifier = Modifier.height(8.dp))
                 OfflinePendingFooterBanner()
+            }
+        }
+    }
+}
+
+/**
+ * چیپ فیلتر تاریخ آخرین بازدید با منوی کشویی
+ */
+@Composable
+private fun OrganizationsVisitDateFilterChip(
+    selectedFilter: VisitDateFilter?,
+    onSelectFilter: (VisitDateFilter?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val filterText = selectedFilter?.title ?: "تاریخ آخرین بازدید"
+
+    Box {
+        FilterChipSurface(
+            text = filterText,
+            isActive = selectedFilter != null,
+            icon = Icons.Default.DateRange,
+            onClick = { expanded = true },
+            onClear = {
+                onSelectFilter(null)
+                expanded = false
+            }
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("همه تاریخ‌ها", style = typography.labelMedium) },
+                onClick = {
+                    onSelectFilter(null)
+                    expanded = false
+                }
+            )
+            VisitDateFilter.entries.forEach { filter ->
+                DropdownMenuItem(
+                    text = { Text(filter.title, style = typography.labelMedium) },
+                    onClick = {
+                        onSelectFilter(filter)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * چیپ فیلتر بازاریاب (ویژه سرپرست) با منوی کشویی
+ */
+@Composable
+private fun OrganizationsVisitorFilterChip(
+    visitors: List<VisitorEntity>,
+    selectedVisitorId: String?,
+    onVisitorSelected: (String) -> Unit,
+    onClearVisitor: () -> Unit
+) {
+    var visitorExpanded by remember { mutableStateOf(false) }
+
+    val selectedVisitor = visitors.firstOrNull { it.visitorId == selectedVisitorId }
+    val visitorText =
+        selectedVisitor?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.label_visitor)
+
+    Box {
+        FilterChipSurface(
+            text = visitorText,
+            isActive = selectedVisitorId != null,
+            icon = Icons.Default.Person,
+            onClick = { visitorExpanded = true },
+            onClear = {
+                onClearVisitor()
+                visitorExpanded = false
+            }
+        )
+
+        DropdownMenu(
+            expanded = visitorExpanded,
+            onDismissRequest = { visitorExpanded = false }
+        ) {
+            visitors.forEach { visitor ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = visitor.name.orEmpty(),
+                            style = typography.labelMedium
+                        )
+                    },
+                    onClick = {
+                        onVisitorSelected(visitor.visitorId)
+                        visitorExpanded = false
+                    }
+                )
             }
         }
     }

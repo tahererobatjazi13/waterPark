@@ -31,7 +31,7 @@ data class AddEditMeetingUiState(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val images: List<OrganizationImageItem> = emptyList(),
-    val isDeletingAttachmentId: String? = null ,
+    val isDeletingAttachmentId: String? = null,
     val countPresentCustomer: String = "",
     // داده‌های Dropdown و کمکی
     val organizations: List<OrganizationWithDetail> = emptyList(),
@@ -43,28 +43,43 @@ data class AddEditMeetingUiState(
     val isSupervisor: Boolean = false,
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
-    val isInitialLoading: Boolean = false
+    val isInitialLoading: Boolean = false,
+
+    val isBatchMode: Boolean = false,
+    val organizationIds: List<String> = emptyList(),
 ) {
+
     val isScheduledInPersonVisit: Boolean
-        get() = visitType == MeetingType.PLANNED_IN_PERSON
+        get() = visitType == MeetingType.PLANNED_IN_PERSON ||
+                visitType == MeetingType.UNPLANNED_IN_PERSON ||
+                visitType == MeetingType.URGENT_IN_PERSON
 
     val isUnscheduledInPersonVisit: Boolean
         get() = visitType == MeetingType.UNPLANNED_IN_PERSON
 
     val isFormValid: Boolean
         get() {
-            val isInPerson = visitType == MeetingType.PLANNED_IN_PERSON ||
-                    visitType == MeetingType.UNPLANNED_IN_PERSON
-
-            val isLocationValid = !isInPerson || (
-                    latitude != null && !latitude.isNaN() &&
-                            longitude != null && !longitude.isNaN()
-                    )
-
-            return organizationId.isNotBlank() &&
+            val isValidOrg =
+                if (isBatchMode) organizationIds.isNotEmpty() else organizationId.isNotBlank()
+            return isValidOrg &&
                     subjectVisitId.isNotBlank() &&
-                    (!isSupervisor || !visitorId.isNullOrBlank()) &&
-                    isLocationValid
+                    (!isSupervisor || !visitorId.isNullOrBlank())
         }
+
+    /* val isFormValid: Boolean
+         get() {
+             val isInPerson = visitType == MeetingType.PLANNED_IN_PERSON ||
+                     visitType == MeetingType.UNPLANNED_IN_PERSON
+
+             val isLocationValid = !isInPerson || (
+                     latitude != null && !latitude.isNaN() &&
+                             longitude != null && !longitude.isNaN()
+                     )
+
+             return organizationId.isNotBlank() &&
+                     subjectVisitId.isNotBlank() &&
+                     (!isSupervisor || !visitorId.isNullOrBlank()) *//*&&
+                    isLocationValid*//*
+        }*/
 
 }

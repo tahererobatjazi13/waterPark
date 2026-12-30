@@ -1,7 +1,8 @@
 package ir.kitgroup.partnerManagement.core.network.apiService
 
 import ir.kitgroup.partnerManagement.core.network.model.NeshanAddressResponse
-import ir.kitgroup.partnerManagement.core.network.model.NeshanDirectionResponse
+import ir.kitgroup.partnerManagement.feature.meeting.trip.model.NeshanTripResponse
+import ir.kitgroup.partnerManagement.feature.tracking.model.NeshanDirectionResponse
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -36,4 +37,15 @@ interface NeshanApiService {
         @Query("lat") latitude: Double,
         @Query("lng") longitude: Double
     ): NeshanAddressResponse
+
+
+    @GET("v3/trip")
+    suspend fun optimizeTrip(
+        @Header("Api-Key") apiKey: String,
+        @Query("waypoints") waypoints: String,
+        @Query("roundTrip") roundTrip: Boolean = false,
+        @Query("sourceIsAnyPoint") sourceIsAnyPoint: Boolean = true,
+        @Query("lastIsAnyPoint") lastIsAnyPoint: Boolean = true
+    ): Response<NeshanTripResponse>
+
 }

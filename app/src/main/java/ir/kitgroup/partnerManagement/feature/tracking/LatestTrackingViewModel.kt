@@ -6,10 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.kitgroup.partnerManagement.R
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.network.model.LatestTrackingDto
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.UiText
-import ir.kitgroup.partnerManagement.core.ui.util.datastore.MainPreferences
 import ir.kitgroup.partnerManagement.feature.tracking.repository.TrackingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,8 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class LatestTrackingViewModel @Inject constructor(
     private val trackingRepository: TrackingRepository,
-    private val mainPreferences: MainPreferences,
-    private val appConfigDao: ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao,
+    appConfigDao: AppConfigDao,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 

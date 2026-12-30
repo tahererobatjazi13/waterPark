@@ -11,7 +11,7 @@ fun Status.toDisplayName(): String = when (this) {
 
 /*
 git add .
-git commit -m "add neshan service"
+git commit -m "add trip direction "
 git push -u origin master
 git push
 */

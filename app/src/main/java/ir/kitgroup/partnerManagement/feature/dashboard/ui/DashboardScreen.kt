@@ -443,6 +443,8 @@ fun DashboardScreen(
                             dashboardViewModel.checkCanNavigateToAddOrganization {
                                 navController.navigate(Screen.AddOrganization.route)
                             }
+                        }, onNavigateToSerialSearch = {
+                            navController.navigate(Screen.SerialSearch.route)
                         }
                     )
                 }
@@ -726,33 +728,104 @@ private fun UnifiedSyncCard(
 private fun QuickActionsSection(
     isSupervisor: Boolean,
     onQuickMeetingClick: () -> Unit,
-    onQuickOrganizationClick: () -> Unit
+    onQuickOrganizationClick: () -> Unit,
+    onNavigateToSerialSearch: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        QuickActionCard(
-            title = stringResource(R.string.label_add_new_organization),
-            icon = Icons.Filled.AddBusiness,
-            gradient = listOf(
-                MaterialTheme.colorScheme.primary,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-            ),
-            onClick = onQuickOrganizationClick,
-            modifier = Modifier.weight(1f)
-        )
-        if (isSupervisor) {
+        // ردیف دکمه‌های اصلی ثبت (۲ کارته و جادار)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             QuickActionCard(
-                title = stringResource(R.string.label_register_visit),
-                icon = Icons.Filled.AddLocationAlt,
-                gradient = listOf(Color(0xFF2E7D32), Color(0xFF43A047)),
-                onClick = onQuickMeetingClick,
+                title = stringResource(R.string.label_add_new_organization),
+                icon = Icons.Filled.AddBusiness,
+                gradient = listOf(
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                ),
+                onClick = onQuickOrganizationClick,
                 modifier = Modifier.weight(1f)
             )
+
+            if (isSupervisor) {
+                QuickActionCard(
+                    title = stringResource(R.string.label_register_visit),
+                    icon = Icons.Filled.AddLocationAlt,
+                    gradient = listOf(Color(0xFF2E7D32), Color(0xFF43A047)),
+                    onClick = onQuickMeetingClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // کارت مدرن استعلام سریع سریال (مخصوص سرپرست)
+        if (isSupervisor) {
+            SerialSearchBannerCard(onClick = onNavigateToSerialSearch)
         }
     }
 }
+
+@Composable
+private fun SerialSearchBannerCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.hint_serial_search_title),
+                    style = typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+        }
+    }
+}
+
 
 @Composable
 private fun QuickActionCard(
@@ -779,7 +852,7 @@ private fun QuickActionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(35.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
@@ -788,7 +861,7 @@ private fun QuickActionCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
 

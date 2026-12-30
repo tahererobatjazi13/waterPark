@@ -56,6 +56,7 @@ import ir.kitgroup.partnerManagement.core.ui.util.mapDtosToImageItems
 import ir.kitgroup.partnerManagement.feature.organization.ui.add.model.OrganizationPersonRequest
 import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.repository.NeshanRepository
+import ir.kitgroup.partnerManagement.core.ui.util.calculateDistance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -73,17 +74,7 @@ class AddEditOrganizationViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private fun calculateDistance(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Float {
-        val location1 = android.location.Location("").apply {
-            latitude = lat1
-            longitude = lng1
-        }
-        val location2 = android.location.Location("").apply {
-            latitude = lat2
-            longitude = lng2
-        }
-        return location1.distanceTo(location2)
-    }
+
 
     private val organizationIdArg: String? = savedStateHandle["organizationId"]
     val isEditMode: Boolean = !organizationIdArg.isNullOrBlank()
@@ -255,7 +246,7 @@ class AddEditOrganizationViewModel @Inject constructor(
     fun onLandLineChange(value: String) = _uiState.update { it.copy(landLine = value) }
     fun onPhoneChange(value: String) = _uiState.update { it.copy(phone = value) }
     fun onMobileChange(value: String) {
-        val filteredValue = value.filter { it.isDigit() }.take(11)
+     /*   val filteredValue = value.filter { it.isDigit() }.take(11)
 
         _uiState.update { state ->
             state.copy(
@@ -267,7 +258,7 @@ class AddEditOrganizationViewModel @Inject constructor(
                     else -> context.getString(R.string.error_invalid_mobile)
                 }
             )
-        }
+        }*/
     }
 
     fun onEmailChange(value: String) = _uiState.update { it.copy(email = value) }
@@ -330,14 +321,14 @@ class AddEditOrganizationViewModel @Inject constructor(
     fun submitOrganization(onSuccessCallback: () -> Unit) {
         val state = _uiState.value
         if (state.isLoading) return
-        if (state.mobile.isNotBlank() && !isValidIranianMobile(state.mobile)) {
+ /*       if (state.mobile.isNotBlank() && !isValidIranianMobile(state.mobile)) {
             _uiEvent.tryEmit(
                 UiEvent.ShowError(
                     UiText.DynamicString(context.getString(R.string.error_invalid_mobile))
                 )
             )
             return
-        }
+        }*/
 
         // اعتبارسنجی‌های فرم...
         if (state.organizationName.isBlank()) {

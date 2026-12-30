@@ -24,8 +24,11 @@ data class AddAssignedStandsOrganizationUiState(
 
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
-    val isInitialLoading: Boolean = false
-) {
+    val isInitialLoading: Boolean = false,
+  /*  val currentUserLatitude: Double? = null,
+    val currentUserLongitude: Double? = null*/
+
+    ) {
     val isFormValid: Boolean
         get() = organizationId.isNotBlank() &&
                 advertisingStandId.isNotBlank() &&

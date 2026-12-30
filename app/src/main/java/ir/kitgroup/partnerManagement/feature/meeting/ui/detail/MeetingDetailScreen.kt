@@ -421,23 +421,26 @@ private fun VisitorInfoCard(
             )
 
             HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
+            if (item.meeting.visitRealDate != null) {
+                InfoRow(
+                    label = stringResource(R.string.label_visit_real_date),
+                    value = formatJalaliDate(item.meeting.visitRealDate),
+                    icon = Icons.Default.EventAvailable
+                )
 
-            InfoRow(
-                label = stringResource(R.string.label_visit_real_date),
-                value = formatJalaliDate(item.meeting.visitRealDate),
-                icon = Icons.Default.EventAvailable
-            )
+                HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
+            }
 
-            HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
+            if (!item.meeting.visitTime!!.equals("00:00")) {
 
-            InfoRow(
-                label = stringResource(R.string.label_visit_time),
-                value = item.meeting.visitTime,
-                icon = Icons.Default.Schedule
-            )
+                InfoRow(
+                    label = stringResource(R.string.label_visit_time),
+                    value = item.meeting.visitTime,
+                    icon = Icons.Default.Schedule
+                )
 
-            HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
-
+                HorizontalDivider(color = appColors.border.copy(alpha = 0.5f))
+            }
             InfoRow(
                 label = stringResource(R.string.label_visit_status),
                 value = null,
@@ -647,7 +650,7 @@ fun MeetingQuickActionsCard(
                     modifier = Modifier.weight(1f)
                 )
 
-                // تخصیص سریال (دکمه جدید)
+        /*        // تخصیص سریال (دکمه جدید)
                 ActionItemButton(
                     title = stringResource(R.string.label_assign_serial_offer),
                     icon = Icons.Outlined.QrCode, // یا آیکون دلخواه دیگر مثل Serial / ConfirmationNumber
@@ -665,7 +668,7 @@ fun MeetingQuickActionsCard(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     onClick = onAddWarning,
                     modifier = Modifier.weight(1f)
-                )
+                )*/
             }
         }
     }

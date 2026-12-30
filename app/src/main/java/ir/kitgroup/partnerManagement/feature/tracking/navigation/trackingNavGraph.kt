@@ -59,11 +59,12 @@ fun NavGraphBuilder.trackingNavGraph(navController: NavController) {
             ) {
 
                 LatestTrackingScreen(
-                    onVisitorClick = { id, name ->
+                    onVisitorClick = { id, name, selectedDate ->
                         navController.navigate(
                             Screen.VisitorRouteDate.createRoute(
-                                id,
-                                name
+                                id = id,
+                                name = name,
+                                date = selectedDate
                             )
                         )
                     }
@@ -79,7 +80,11 @@ fun NavGraphBuilder.trackingNavGraph(navController: NavController) {
         route = Screen.VisitorRouteDate.route,
         arguments = listOf(
             navArgument("visitorId") { type = NavType.StringType },
-            navArgument("name") { type = NavType.StringType }
+            navArgument("name") { type = NavType.StringType }, navArgument("date") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
         ),
         enterTransition = { fadeIn(tween(250)) },
         exitTransition = { fadeOut(tween(200)) },
@@ -88,6 +93,8 @@ fun NavGraphBuilder.trackingNavGraph(navController: NavController) {
     ) { backStackEntry ->
         val vid = backStackEntry.arguments?.getString("visitorId") ?: return@composable
         val vname = backStackEntry.arguments?.getString("name").orEmpty()
+        val initialDate = backStackEntry.arguments?.getString("date")
+
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -107,7 +114,7 @@ fun NavGraphBuilder.trackingNavGraph(navController: NavController) {
                 VisitorRouteScreen(
                     visitorId = vid,
                     visitorName = vname,
-                    onBack = { navController.popBackStack() },
+                    initialDate = initialDate,
                     onShowRoute = { id, from, to, type ->
                         navController.navigate(
                             Screen.VisitorRouteMap.createRoute(

@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -19,10 +20,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.SessionViewModel
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
@@ -44,12 +47,17 @@ import ir.kitgroup.partnerManagement.feature.profile.navigation.profileNavGraph
 import ir.kitgroup.partnerManagement.feature.report.navigation.reportNavGraph
 import ir.kitgroup.partnerManagement.feature.request.navigation.requestsNavGraph
 import ir.kitgroup.partnerManagement.feature.stand.navigation.advertisingStandNavGraph
+import ir.kitgroup.partnerManagement.feature.ticket_issue.navigation.serialSearchNavGraph
 import ir.kitgroup.partnerManagement.feature.tracking.navigation.trackingNavGraph
+import ir.kitgroup.partnerManagement.feature.update.AppUpdateDialog
+import ir.kitgroup.partnerManagement.feature.update.AppUpdateViewModel
+
 
 @Composable
 fun AppNavigation(
     themeViewModel: ThemeViewModel = hiltViewModel(),
-    sessionViewModel: SessionViewModel = hiltViewModel()
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    updateViewModel: AppUpdateViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val appColors = LocalPartnerManagementColors.current
@@ -63,6 +71,7 @@ fun AppNavigation(
     }
 
     val userFullName by sessionViewModel.fullName.collectAsState()
+    val updateState by updateViewModel.state.collectAsState()
 
     val topBarTitle: String? = when (currentRoute) {
         BottomNavItem.Dashboard.route -> null   // هدر داشبورد داخل خود صفحه است
@@ -129,6 +138,9 @@ fun AppNavigation(
                         navController = navController,
                         sessionViewModel = sessionViewModel
                     )
+                    serialSearchNavGraph(
+                        navController = navController
+                    )
 
                     composable(BottomNavItem.Dashboard.route) {
                         DashboardScreen(navController)
@@ -160,6 +172,10 @@ fun AppNavigation(
                     )
                 }
             }
+
+            AppUpdateDialog(
+                state = updateState,
+                onContinue = { updateViewModel.onContinue() })
         }
     }
 }

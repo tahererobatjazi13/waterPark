@@ -64,6 +64,16 @@ fun NavGraphBuilder.organizationNavGraph(
                         navController.navigate(
                             Screen.AddOrganization.route
                         )
+                    },
+                    onBatchAddMeetingClick = { orgIds ->
+                        val idsString = orgIds.joinToString(",")
+                        navController.navigate(
+                            Screen.AddMeeting.createRoute(
+                                meetingId = null,
+                                organizationId = orgIds.firstOrNull(),
+                                organizationIds = idsString
+                            )
+                        )
                     }
                 )
             }

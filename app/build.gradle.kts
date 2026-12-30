@@ -10,6 +10,7 @@ plugins {
 
 
 android {
+
     namespace = "ir.kitgroup.partnerManagement"
     compileSdk = 35
 
@@ -18,7 +19,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1
-        versionName = "2.0"
+        versionName = "3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

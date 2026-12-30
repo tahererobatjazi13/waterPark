@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.core.ui.components
+package ir.kitgroup.partnerManagement.feature.neshan
 
 import android.content.Context
 import android.graphics.PointF

@@ -164,7 +164,8 @@ class TrackingRepository @Inject constructor(
         visitorId: String,
         date: String
     ): Result<List<TrackingDto>> {
-
+Log.d("fetchTrackingByDatevisitorId",visitorId)
+Log.d("fetchTrackingByDatedate",date)
         return try {
 
             val response = apiService.getTracking(visitorId, date)

@@ -80,14 +80,27 @@ class AddEditMeetingViewModel @Inject constructor(
             initialValue = ""
         )
 
-    private val meetingIdArg: String? = savedStateHandle["meetingId"]
+    // ابتدا خواندن آرگومان‌های سازمان‌ها
+    private val organizationIdsArg: List<String>? = savedStateHandle.get<String>("organizationIds")
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+
+    private val initialOrgIds = organizationIdsArg.orEmpty()
+    val isBatchMode: Boolean = initialOrgIds.isNotEmpty()
+
+    // اگر حالت گروهی باشد نباید هیچ‌وقت حالت ویرایش تلقی شود:
+    private val meetingIdArg: String? = if (isBatchMode) null else savedStateHandle["meetingId"]
     val organizationIdArg: String? = savedStateHandle["organizationId"]
-    val isEditMode: Boolean = !meetingIdArg.isNullOrBlank()
+    val isEditMode: Boolean = !isBatchMode && !meetingIdArg.isNullOrBlank()
 
     private val _uiState = MutableStateFlow(
         AddEditMeetingUiState(
+            meetingId = meetingIdArg,
             isEditMode = isEditMode,
-            organizationId = organizationIdArg.orEmpty()
+            organizationId = savedStateHandle.get<String>("preselectedOrganizationId") ?: "",
+            organizationIds = initialOrgIds,
+            isBatchMode = isBatchMode
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -186,6 +199,7 @@ class AddEditMeetingViewModel @Inject constructor(
 
                         _uiState.update { current ->
                             current.copy(
+                                meetingId = meetingIdArg,
                                 organizationId = targetOrgId,
                                 organizationName = detail.organization?.name.orEmpty(),
                                 subjectVisitId = entity.subjectVisitId.orEmpty(),
@@ -363,6 +377,11 @@ class AddEditMeetingViewModel @Inject constructor(
 
     fun submitMeeting(onSuccessCallback: () -> Unit) {
         val state = _uiState.value
+        if (state.isBatchMode && state.organizationIds.isNotEmpty()) {
+            submitBatchMeetings(onSuccessCallback)
+            return
+        }
+
         if (state.isLoading) return
 
 
@@ -376,11 +395,34 @@ class AddEditMeetingViewModel @Inject constructor(
                     mainPreferences.getVisitorId().ifBlank { null }
                 }
 
-                val formattedVisitDate = jalaliToGregorian(
-                    if (state.isScheduledInPersonVisit) state.visitScheduledDate else state.visitRealDate
-                ).orEmpty()
+                // تاریخ اصلی بازدید (visitDate)
+                val formattedVisitDate = when {
+                    // اگر حضوری برنامه‌ریزی‌شده باشد، از تاریخ برنامه‌ریزی‌شده استفاده شود
+                    state.visitType == MeetingType.PLANNED_IN_PERSON -> {
+                        jalaliToGregorian(state.visitScheduledDate)
+                    }
+                    // در غیر این صورت اگر تاریخ واقعی پر شده باشد، از آن استفاده شود
+                    state.visitRealDate.isNotBlank() -> {
+                        jalaliToGregorian(state.visitRealDate)
+                    }
+                    // در نهایت اگر هیچ‌کدام نبود از تاریخ برنامه‌ریزی‌شده پیش‌فرض استفاده شود
+                    else -> {
+                        jalaliToGregorian(state.visitScheduledDate)
+                    }
+                }
 
-                val formattedRealDate = jalaliToGregorian(state.visitRealDate).orEmpty()
+
+                val formattedRealDate = if (state.visitRealDate.isNotBlank()) {
+                    jalaliToGregorian(state.visitRealDate)
+                } else null
+
+                val finalVisitTime = if (state.visitRealTime.isNotBlank()) {
+                    state.visitRealTime
+                } else {
+                    state.visitScheduledTime.ifBlank { null }
+                }
+
+
                 val currentTimestamp = System.currentTimeMillis()
                 val isoTimestamp = getCurrentIsoUtcTimestamp()
                 val isVisitInPerson = state.visitType == MeetingType.PLANNED_IN_PERSON ||
@@ -388,8 +430,8 @@ class AddEditMeetingViewModel @Inject constructor(
 
                 val requestLatitude = if (isVisitInPerson) state.latitude else null
                 val requestLongitude = if (isVisitInPerson) state.longitude else null
-                val targetMeetingId = if (state.isEditMode && !state.meetingId.isNullOrBlank()) {
-                    state.meetingId
+                val targetMeetingId = if (state.isEditMode) {
+                    meetingIdArg ?: state.meetingId.orEmpty()
                 } else {
                     UUID.randomUUID().toString()
                 }
@@ -397,7 +439,14 @@ class AddEditMeetingViewModel @Inject constructor(
                 val request = CreateMeetingRequest(
                     meetingId = targetMeetingId,
                     organizationId = state.organizationId,
-                    organizationPersonId = state.organizationPersonId?.takeIf { it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000" },
+                    // اگر بازدید حضوری برنامه‌ریزی‌شده است، شخص سازمان ارسال نشود
+                    organizationPersonId = if (state.isScheduledInPersonVisit) {
+                        null
+                    } else {
+                        state.organizationPersonId?.takeIf {
+                            it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000"
+                        }
+                    },
                     visitorId = actualVisitorId,
                     subjectVisitId = state.subjectVisitId,
                     countPresentCustomer = state.countPresentCustomer.toIntOrNull()?.toString()
@@ -405,7 +454,7 @@ class AddEditMeetingViewModel @Inject constructor(
                     description = state.description.trim().ifEmpty { null },
                     visitDate = formattedVisitDate,
                     visitRealDate = formattedRealDate,
-                    visitTime = state.visitRealTime,
+                    visitTime = finalVisitTime,
                     status = state.status.id,
                     type = state.visitType.value,
                     latitude = requestLatitude,
@@ -438,19 +487,31 @@ class AddEditMeetingViewModel @Inject constructor(
                                 } else {
                                     existingMeeting?.syncStatus ?: SyncStatus.PENDING_INSERT
                                 }
+                            // برای ذخیره لوکال آفلاین (هم در ایجاد و هم ویرایش)
+                            val targetPersonId = if (state.isScheduledInPersonVisit) {
+                                null
+                            } else {
+                                state.organizationPersonId?.takeIf { it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000" }
+                            }
+
+                            val targetPersonName = if (state.isScheduledInPersonVisit) {
+                                null
+                            } else {
+                                state.organizationPersonName.ifBlank { null }
+                            }
 
                             val offlineEntity = MeetingEntity(
                                 meetingId = targetId,
                                 subjectVisitId = state.subjectVisitId,
                                 organizationId = state.organizationId,
                                 visitorId = actualVisitorId,
-                                organizationPersonId = state.organizationPersonId,
-                                organizationPersonName = state.organizationPersonName.ifBlank { null },
+                                organizationPersonId = targetPersonId,
+                                organizationPersonName = targetPersonName,
                                 type = state.visitType.value,
                                 status = state.status.id,
                                 visitDate = formattedVisitDate,
                                 visitRealDate = formattedRealDate,
-                                visitTime = state.visitRealTime,
+                                visitTime = finalVisitTime,
                                 description = state.description,
                                 latitude = state.latitude,
                                 longitude = state.longitude,
@@ -772,4 +833,140 @@ class AddEditMeetingViewModel @Inject constructor(
             state.copy(images = currentImages)
         }
     }
+
+    fun submitBatchMeetings(onSuccessCallback: () -> Unit) {
+        val state = _uiState.value
+        if (state.isLoading) return
+
+        val orgIds = state.organizationIds.filter { it.isNotBlank() }
+        if (orgIds.isEmpty()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+
+            try {
+                val actualVisitorId = if (state.isSupervisor) {
+                    state.visitorId?.takeIf { it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000" }
+                } else {
+                    mainPreferences.getVisitorId().ifBlank { null }
+                }
+
+                val formattedVisitDate = when {
+                    state.visitType == MeetingType.PLANNED_IN_PERSON -> jalaliToGregorian(state.visitScheduledDate)
+                    state.visitRealDate.isNotBlank() -> jalaliToGregorian(state.visitRealDate)
+                    else -> jalaliToGregorian(state.visitScheduledDate)
+                }
+
+                val formattedRealDate = if (state.visitRealDate.isNotBlank()) {
+                    jalaliToGregorian(state.visitRealDate)
+                } else null
+
+                val finalVisitTime = if (state.visitRealTime.isNotBlank()) {
+                    state.visitRealTime
+                } else {
+                    state.visitScheduledTime.ifBlank { null }
+                }
+
+                val currentTimestamp = System.currentTimeMillis()
+                val isoTimestamp = getCurrentIsoUtcTimestamp()
+                val isVisitInPerson = state.visitType == MeetingType.PLANNED_IN_PERSON ||
+                        state.visitType == MeetingType.UNPLANNED_IN_PERSON
+
+                val requestLatitude = if (isVisitInPerson) state.latitude else null
+                val requestLongitude = if (isVisitInPerson) state.longitude else null
+
+                var successCount = 0
+                var failureCount = 0
+
+                for (orgId in orgIds) {
+                    val newMeetingId = UUID.randomUUID().toString()
+                    val request = CreateMeetingRequest(
+                        meetingId = newMeetingId,
+                        organizationId = orgId,
+                        organizationPersonId = null,
+                        visitorId = actualVisitorId,
+                        subjectVisitId = state.subjectVisitId,
+                        countPresentCustomer = state.countPresentCustomer.toIntOrNull()?.toString()
+                            ?: "0",
+                        description = state.description.trim().ifEmpty { null },
+                        visitDate = formattedVisitDate,
+                        visitRealDate = null,
+                        visitTime = null,
+                        status = state.status.id,
+                        type = state.visitType.value,
+                        latitude = requestLatitude,
+                        longitude = requestLongitude
+                    )
+
+                    try {
+                        val result = meetingRepository.createMeetingAndSync(request)
+                        result.fold(
+                            onSuccess = { response ->
+                                successCount++
+                                val createdId = response.data ?: newMeetingId
+                                if (_uiState.value.images.isNotEmpty()) {
+                                    uploadImagesForMeeting(createdId, orgId)
+                                }
+                            },
+                            onFailure = { error ->
+                                if (error.isNetworkError()) {
+                                    // ذخیره آفلاین برای سازمانی که اینترنت قطع بوده
+                                    val offlineEntity = MeetingEntity(
+                                        meetingId = newMeetingId,
+                                        subjectVisitId = state.subjectVisitId,
+                                        organizationId = orgId,
+                                        visitorId = actualVisitorId,
+                                        organizationPersonId = null,
+                                        organizationPersonName = null,
+                                        type = state.visitType.value,
+                                        status = state.status.id,
+                                        visitDate = formattedVisitDate,
+                                        visitRealDate = null,
+                                        visitTime = null,
+                                        description = state.description,
+                                        latitude = state.latitude,
+                                        longitude = state.longitude,
+                                        stateCode = 0,
+                                        modifiedOn = isoTimestamp,
+                                        flagInsUp = false,
+                                        countPresentCustomer = state.countPresentCustomer.toIntOrNull()
+                                            ?: 0,
+                                        syncStatus = SyncStatus.PENDING_INSERT,
+                                        isLocallyModified = true,
+                                        lastModifiedTimestamp = currentTimestamp
+                                    )
+                                    meetingRepository.saveLocal(offlineEntity)
+                                    successCount++ // در حالت آفلاین موفق در نظر می‌گیریم تا کاربر معطل نشود
+                                } else {
+                                    failureCount++
+                                }
+                            }
+                        )
+                    } catch (e: Exception) {
+                        failureCount++
+                    }
+                }
+
+                val message = if (failureCount == 0) {
+                    "بازدید برای $successCount سازمان با موفقیت ثبت شد."
+                } else {
+                    "بازدید برای $successCount سازمان ثبت شد و $failureCount مورد با خطا مواجه شد."
+                }
+
+                _uiEvent.emit(UiEvent.ShowMessage(UiText.DynamicString(message)))
+                delay(400)
+                onSuccessCallback()
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("submitBatchMeetings", "Error occurred", e)
+                _uiEvent.emit(UiEvent.ShowError(AppErrorMapper.map(e)))
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+
 }

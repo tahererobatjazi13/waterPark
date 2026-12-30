@@ -40,6 +40,8 @@ import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import ir.kitgroup.partnerManagement.core.ui.util.calculateDistance
+import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 
 @HiltViewModel
 class AddAssignedStandsOrganizationViewModel @Inject constructor(
@@ -48,6 +50,7 @@ class AddAssignedStandsOrganizationViewModel @Inject constructor(
     private val assignedStandDao: AssignedStandDao,
     private val assignedStandsRepository: AssignedStandsRepository,
     private val mainPreferences: MainPreferences,
+    private val appConfigDao: AppConfigDao,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -255,6 +258,14 @@ class AddAssignedStandsOrganizationViewModel @Inject constructor(
             it.copy(status = status)
         }
     }
+/*    fun onCurrentUserLocationChange(lat: Double?, lng: Double?) {
+        _uiState.update {
+            it.copy(
+                currentUserLatitude = lat,
+                currentUserLongitude = lng
+            )
+        }
+    }*/
 
     private fun getCurrentIsoUtcTimestamp(): String {
         val dateFormat = SimpleDateFormat(
@@ -297,6 +308,63 @@ class AddAssignedStandsOrganizationViewModel @Inject constructor(
             }
 
             try {
+          /*      // بررسی فاصله برای ویزیتور حضوری
+                val isInPersonVisitor =
+                    mainPreferences.visitorType.firstOrNull() == 1
+
+                if (isInPersonVisitor) {
+                    val orgWithDetail = organizationDao
+                        .observeById(state.organizationId)
+                        .firstOrNull()
+
+                    val orgLat = orgWithDetail?.organization?.latitude
+                    val orgLng = orgWithDetail?.organization?.longitude
+                    val userLat = state.currentUserLatitude
+                    val userLng = state.currentUserLongitude
+
+                    if (orgLat == null || orgLng == null) {
+                        _uiEvent.tryEmit(
+                            UiEvent.ShowError(
+                                UiText.DynamicString(
+                                    "لطفاً موقعیت سازمان را انتخاب کنید"
+                                )
+                            )
+                        )
+                        return@launch
+                    }
+
+                    if (userLat == null || userLng == null) {
+                        _uiEvent.tryEmit(
+                            UiEvent.ShowError(
+                                UiText.DynamicString(
+                                    "موقعیت مکانی شما در دسترس نیست"
+                                )
+                            )
+                        )
+                        return@launch
+                    }
+
+                    val appConfig = appConfigDao.getConfig()
+                    val maxDistance = appConfig
+                        ?.approximateVisitorDistance
+                        ?.toFloatOrNull() ?: 10f
+
+                    val distance = calculateDistance(
+                        userLat, userLng, orgLat, orgLng
+                    )
+
+                    if (distance > maxDistance) {
+                        _uiEvent.tryEmit(
+                            UiEvent.ShowError(
+                                UiText.DynamicString(
+                                    "شما به عنوان ویزیتور حضوری باید در شعاع ${maxDistance.toInt()} متری سازمان باشید. فاصله فعلی: ${distance.toInt()} متر"
+                                )
+                            )
+                        )
+                        return@launch
+                    }
+                }*/
+
                 val actualVisitorId =
                     mainPreferences.getVisitorId()
                         .ifBlank { null }

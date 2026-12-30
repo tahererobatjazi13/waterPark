@@ -3,10 +3,9 @@ package ir.kitgroup.partnerManagement.core.network.apiService
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentFileDto
 import ir.kitgroup.partnerManagement.core.network.model.AttachmentUploadResponse
 import ir.kitgroup.partnerManagement.core.network.model.ModelResponse
-import ir.kitgroup.partnerManagement.core.network.model.NeshanDirectionResponse
 import ir.kitgroup.partnerManagement.core.network.model.StatisticDto
 import ir.kitgroup.partnerManagement.core.network.model.TicketIssueLineDto
-import ir.kitgroup.partnerManagement.core.network.model.UploadLocationsRequest
+import ir.kitgroup.partnerManagement.core.network.model.TicketIssueResponseDto
 import ir.kitgroup.partnerManagement.core.network.model.VisitorOrganizationDto
 import ir.kitgroup.partnerManagement.feature.attendance.model.AttendanceResponse
 import ir.kitgroup.partnerManagement.feature.attendance.model.CreateAttendanceRequest
@@ -48,10 +47,9 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
-import retrofit2.http.Header
 
 interface ApiService {
-
+//  /api/TicketIssue/organizations/{organizationId}/lines
     // Auth
     @POST("api/Auth/Login")
     suspend fun login(
@@ -120,10 +118,16 @@ interface ApiService {
         @Path("organizationId") organizationId: String
     ): Response<List<VisitorOrganizationDto>>
 
+     // Ticket Issue
     @GET("api/TicketIssue/organizations/{organizationId}/lines")
     suspend fun getOrganizationTicketIssue(
         @Path("organizationId") organizationId: String
     ): Response<List<TicketIssueLineDto>>
+
+    @GET("api/TicketIssue/serials/{serialNumber}")
+    suspend fun getSerialInfo(
+        @Path("serialNumber") serialNumber: String
+    ): Response<TicketIssueResponseDto>
 
 
     //Inspection
@@ -248,15 +252,22 @@ interface ApiService {
         @Query("date") date: String
     ): Response<AttendanceResponse>
 
+    @Multipart
+    @POST("api/OrgAttachmentFiles/updateAttachment")
+    suspend fun updateAttachment(
+        @Part file: MultipartBody.Part,
+        @Part("Name") name: RequestBody?,
+        @Part("OrganizationId") organizationId: RequestBody?,
+        @Part("MeetingId") meetingId: RequestBody?,
+        @Part("FileType") fileType: RequestBody?,
+        @Part("Description") description: RequestBody?
+    ): Response<AttachmentUploadResponse>
+
+
     // Tracking
     @POST("api/Tracking/createTracking")
     suspend fun createTracking(
         @Body request: CreateTrackingRequest
-    ): Response<ModelResponse>
-
-    @POST("api/Tracking/upload-locations")
-    suspend fun uploadLocations(
-        @Body request: UploadLocationsRequest
     ): Response<ModelResponse>
 
     @GET("api/Tracking/getTracking/{visitorId}")

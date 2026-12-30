@@ -9,8 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -21,6 +23,7 @@ import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.components.CustomHeader
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.feature.home.navigation.BottomNavItem
+import ir.kitgroup.partnerManagement.feature.meeting.trip.VisitRouteMapScreen
 import ir.kitgroup.partnerManagement.feature.meeting.ui.add.AddEditMeetingScreen
 import ir.kitgroup.partnerManagement.feature.meeting.ui.detail.MeetingDetailScreen
 import ir.kitgroup.partnerManagement.feature.meeting.ui.list.MeetingsListScreen
@@ -31,25 +34,17 @@ fun NavGraphBuilder.meetingNavGraph(
 ) {
     navigation(
         startDestination = BottomNavItem.Meetings.route,
-        route = "meeting_graph" // هماهنگ با isMainSection در AppNavigation
+        route = "meeting_graph"
     ) {
         // =====================================================
         // Meetings - Main Tab
         // =====================================================
         composable(
             route = BottomNavItem.Meetings.route,
-            enterTransition = {
-                EnterTransition.None
-            },
-            exitTransition = {
-                ExitTransition.None
-            },
-            popEnterTransition = {
-                EnterTransition.None
-            },
-            popExitTransition = {
-                ExitTransition.None
-            }
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) {
             val appColors = LocalPartnerManagementColors.current
             Column(
@@ -72,6 +67,10 @@ fun NavGraphBuilder.meetingNavGraph(
                         navController.navigate(
                             Screen.AddMeeting.createRoute()
                         )
+                    },
+                    onNavigateToOptimizedRoute = { sortedIds ->
+                        val idsParam = sortedIds.joinToString(",")
+                        navController.navigate("visitor_route_map_optimized/$idsParam")
                     }
                 )
             }
@@ -100,9 +99,7 @@ fun NavGraphBuilder.meetingNavGraph(
                 modifier = Modifier.fillMaxSize()
             ) {
                 CustomHeader(
-                    title = stringResource(
-                        R.string.label_meeting_details
-                    ),
+                    title = stringResource(R.string.label_meeting_details),
                     showBackButton = true,
                     onBackClick = {
                         navController.popBackStack()
@@ -127,7 +124,6 @@ fun NavGraphBuilder.meetingNavGraph(
                                 Screen.OrganizationDetail.createRoute(orgId)
                             )
                         },
-
                         onAssignStandClick = { orgId, meetId ->
                             navController.navigate(
                                 Screen.AddAssignedStandsOrganization.createRoute(
@@ -155,11 +151,9 @@ fun NavGraphBuilder.meetingNavGraph(
                                 )
                             }
                         }
-
                     )
                 }
             }
-
         }
 
         // =====================================================
@@ -177,41 +171,61 @@ fun NavGraphBuilder.meetingNavGraph(
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                },
+                navArgument("organizationIds") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
-            ),
-            enterTransition = { fadeIn(tween(250)) },
-            exitTransition = { fadeOut(tween(200)) },
-            popEnterTransition = { fadeIn(tween(250)) },
-            popExitTransition = { fadeOut(tween(200)) }
+            )
         ) { backStackEntry ->
             val meetingId = backStackEntry.arguments?.getString("meetingId")
-            val isEditMode = !meetingId.isNullOrBlank()
+            val organizationIds = backStackEntry.arguments?.getString("organizationIds")
+            val isBatchMode = !organizationIds.isNullOrBlank()
+            val isEditMode = !isBatchMode && !meetingId.isNullOrBlank()
 
             Column(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 CustomHeader(
-                    title = if (isEditMode) {
-                        R.string.label_edit_visit
-                    } else {
-                        R.string.label_submit_visit
+                    title = when {
+                        isBatchMode -> "ثبت بازدید گروهی"
+                        isEditMode -> stringResource(R.string.label_edit_visit)
+                        else -> stringResource(R.string.label_submit_visit)
                     },
                     showBackButton = true,
-                    onBackClick = {
+                    onBackClick = { navController.popBackStack() }
+                )
+
+                AddEditMeetingScreen(
+                    onSuccessSave = {
                         navController.popBackStack()
                     }
                 )
-
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    AddEditMeetingScreen(
-                        onSuccessSave = {
-                            navController.popBackStack()
-                        }
-                    )
-                }
             }
+        }
+
+        // =====================================================
+        // Visitor Route Map (منتقل‌شده به درون meeting_graph همراه با لغو انیمیشن خروج)
+        // =====================================================
+        composable(
+            route = "visitor_route_map_optimized/{sortedIds}",
+            arguments = listOf(navArgument("sortedIds") { type = NavType.StringType }),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
+        ) { backStackEntry ->
+            val sortedIdsStr = backStackEntry.arguments?.getString("sortedIds") ?: ""
+            val sortedIds = sortedIdsStr.split(",").filter { it.isNotBlank() }
+
+            VisitRouteMapScreen(
+                sortedIds = sortedIds,
+                viewModel = hiltViewModel(),
+                onBack = { navController.popBackStack() }
+            )
         }
     }
 }

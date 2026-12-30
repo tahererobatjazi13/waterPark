@@ -6,7 +6,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ir.kitgroup.partnerManagement.R
 import ir.kitgroup.partnerManagement.core.ui.components.DatePickerDialog
 import ir.kitgroup.partnerManagement.core.ui.components.DropdownSelectorField
 import ir.kitgroup.partnerManagement.core.ui.util.dateStringToUtcMillis
@@ -19,23 +21,22 @@ import java.util.Locale
 @Composable
 fun VisitorRouteScreen(
     visitorId: String,
+    initialDate: String? = null,
     visitorName: String,
-    onBack: () -> Unit,
     onShowRoute: (visitorId: String, from: Long, to: Long, travelType: String) -> Unit
 ) {
 
-    val travelTypes = remember {
-        listOf(
-            "car" to "ماشین",
-            "motorcycle" to "موتور سیکلت",
-            "pedestrian" to "پیاده"
-        )
-    }
+    val travelTypes = listOf(
+        "car" to stringResource(R.string.travel_type_car),
+        "motorcycle" to stringResource(R.string.travel_type_motorcycle),
+        "pedestrian" to stringResource(R.string.travel_type_pedestrian)
+    )
+
     var travelType by remember { mutableStateOf("car") }
 
-    // تاریخ انتخاب‌شده به فرمت میلادی yyyy-MM-dd
-    var selectedDate by remember {
-        mutableStateOf(getTodayDateString())
+    // اگر تاریخ اولیه فرستاده شده بود آن را استفاده کن وگرنه امروز
+    var selectedDate by remember(initialDate) {
+        mutableStateOf(initialDate ?: getTodayDateString())
     }
 
     var showDatePicker by remember {
@@ -94,8 +95,7 @@ fun VisitorRouteScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
-
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,7 +116,7 @@ fun VisitorRouteScreen(
 
                 // انتخاب تاریخ
                 Text(
-                    text = "تاریخ رهگیری",
+                    text = stringResource(R.string.label_tracking_date),
                     style = MaterialTheme.typography.labelLarge
                 )
 
@@ -138,13 +138,13 @@ fun VisitorRouteScreen(
                         modifier = Modifier.weight(1f)
                     ) {
 
-                        Text("از ساعت")
+                        Text(stringResource(R.string.label_from_hour))
 
                         Spacer(Modifier.height(6.dp))
 
                         DropdownSelectorField(
                             value = fromH,
-                            label = "ساعت شروع",
+                            label = stringResource(R.string.label_start_hour),
                             items = hours,
                             onItemSelected = {
                                 fromH = it
@@ -158,13 +158,13 @@ fun VisitorRouteScreen(
                         modifier = Modifier.weight(1f)
                     ) {
 
-                        Text("تا ساعت")
+                        Text(stringResource(R.string.label_to_hour))
 
                         Spacer(Modifier.height(6.dp))
 
                         DropdownSelectorField(
                             value = toH,
-                            label = "ساعت پایان",
+                            label = stringResource(R.string.label_end_hour),
                             items = hours + "23:59",
                             onItemSelected = {
                                 toH = it
@@ -174,9 +174,9 @@ fun VisitorRouteScreen(
                         )
                     }
                 }
-// انتخاب نوع مسیریابی
+                // انتخاب نوع مسیریابی
                 Text(
-                    text = "نوع مسیریابی",
+                    text = stringResource(R.string.label_navigation_type),
                     style = MaterialTheme.typography.labelLarge
                 )
 
@@ -247,14 +247,9 @@ fun VisitorRouteScreen(
                             to, travelType
                         )
 
-                        /* } catch (e: Exception) {
-
-                             errorMessage =
-                                 "تبدیل تاریخ و ساعت با خطا مواجه شد"
-                         }*/
                     }
                 ) {
-                    Text("نمایش مسیر")
+                    Text(stringResource(R.string.label_navigation_show))
                 }
             }
         }

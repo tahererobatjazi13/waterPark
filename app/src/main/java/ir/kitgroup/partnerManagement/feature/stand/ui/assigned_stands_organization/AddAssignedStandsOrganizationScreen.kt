@@ -36,6 +36,8 @@ import ir.kitgroup.partnerManagement.core.database.model.OrganizationWithDetail
 import ir.kitgroup.partnerManagement.core.ui.components.*
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.AssignmentMode
+import ir.kitgroup.partnerManagement.core.ui.util.LocationProvider
+import ir.kitgroup.partnerManagement.core.ui.util.LocationResult
 import ir.kitgroup.partnerManagement.core.ui.util.StandAssignmentStatus
 import ir.kitgroup.partnerManagement.core.ui.util.UiEvent
 import ir.kitgroup.partnerManagement.feature.organization.ui.list.OrganizationListBottomSheet
@@ -65,6 +67,18 @@ fun AddAssignedStandsOrganizationScreen(
             }
         }
     }
+  /*  val locationProvider = remember { LocationProvider(context) }
+    LaunchedEffect(Unit) {
+        when (val result = locationProvider.getCurrentLocation()) {
+            is LocationResult.Success -> {
+                viewModel.onCurrentUserLocationChange(
+                    result.location.latitude,
+                    result.location.longitude
+                )
+            }
+            else -> Unit
+        }
+    }*/
 
     AddAssignedStandsOrganizationContent(
         uiState = uiState,

@@ -1,7 +1,9 @@
 package ir.kitgroup.partnerManagement.core.repository
 
+import ir.kitgroup.partnerManagement.core.network.NetworkResult
 import ir.kitgroup.partnerManagement.core.network.apiService.NeshanApiService
 import ir.kitgroup.partnerManagement.core.network.model.NeshanAddressResponse
+import ir.kitgroup.partnerManagement.feature.meeting.trip.model.NeshanTripPoint
 import javax.inject.Inject
 
 class NeshanRepository @Inject constructor(
@@ -36,6 +38,26 @@ class NeshanRepository @Inject constructor(
 
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun getOptimizedTrip(
+        apiKey: String,
+        waypoints: String
+    ): NetworkResult<List<NeshanTripPoint>> {
+        return try {
+            val response = api.optimizeTrip(
+                apiKey = apiKey,
+                waypoints = waypoints
+            )
+            if (response.isSuccessful && response.body() != null) {
+                NetworkResult.Success(response.body()!!.points)
+            } else {
+                // اصلاح خطای نوع آرگومان: ارسال رشته‌ی متن خطا به جای شیء ApiException
+                NetworkResult.Error("خطا در بهینه‌سازی مسیر با سرویس نشان")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(e.localizedMessage ?: "خطای ناشناخته در ارتباط با سرور")
         }
     }
 }

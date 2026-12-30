@@ -29,7 +29,7 @@ import ir.kitgroup.partnerManagement.core.network.model.LatestTrackingDto
 import ir.kitgroup.partnerManagement.core.ui.components.BouncingDotsIndicator
 import ir.kitgroup.partnerManagement.core.ui.components.CustomButton
 import ir.kitgroup.partnerManagement.core.ui.components.EmptyState
-import ir.kitgroup.partnerManagement.core.ui.components.NeshanTrackingMap
+import ir.kitgroup.partnerManagement.feature.neshan.NeshanTrackingMap
 import ir.kitgroup.partnerManagement.core.ui.theme.Green
 import ir.kitgroup.partnerManagement.core.ui.util.DataState
 import ir.kitgroup.partnerManagement.core.ui.util.changeDate
@@ -41,7 +41,7 @@ private const val ONLINE_THRESHOLD_MINUTES = 10
 
 @Composable
 fun LatestTrackingScreen(
-    onVisitorClick: (id: String, name: String) -> Unit,
+    onVisitorClick: (visitorId: String, visitorName: String, selectedDate: String) -> Unit,
     latestTrackingViewModel: LatestTrackingViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -98,8 +98,7 @@ fun LatestTrackingScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-
-            // سلکتور تاریخ
+            // تاریخ
             TrackingDateSelector(
                 selectedDate = selectedJalaliDate,
                 onPreviousDay = {
@@ -185,7 +184,7 @@ fun LatestTrackingScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "لیست ویزیتورها",
+                                    text = stringResource(R.string.label_visitors_list),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -290,7 +289,7 @@ fun LatestTrackingScreen(
                                 .weight(0.60f)
                         ) {
                             Text(
-                                text = "موقعیت ویزیتورها روی نقشه",
+                                text = stringResource(R.string.visitor_locations_on_map),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
@@ -358,7 +357,8 @@ fun LatestTrackingScreen(
                                             onClick = {
                                                 onVisitorClick(
                                                     item.visitorId,
-                                                    item.visitorName
+                                                    item.visitorName,
+                                                    selectedDate
                                                 )
                                             },
                                             shape = RoundedCornerShape(10.dp),
@@ -373,7 +373,7 @@ fun LatestTrackingScreen(
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             Spacer(modifier = Modifier.width(5.dp))
-                                            Text("مسیریابی")
+                                            Text(stringResource(R.string.label_navigation))
                                         }
                                     }
                                 }

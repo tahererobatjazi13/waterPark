@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.kitgroup.partnerManagement.core.database.dao.AppConfigDao
 import ir.kitgroup.partnerManagement.core.network.apiService.NeshanApiService
 import ir.kitgroup.partnerManagement.core.network.model.TrackingDto
+import ir.kitgroup.partnerManagement.feature.tracking.model.RouteWaypoint
 import ir.kitgroup.partnerManagement.feature.tracking.repository.TrackingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +22,9 @@ import javax.inject.Inject
 data class VisitorRouteUiState(
     val loading: Boolean = false,
     val error: String? = null,
-    val waypoints: List<Pair<Double, Double>> = emptyList(), // نقاط توقف/ثبت شده
-    val route: List<Pair<Double, Double>> = emptyList()      // خط مسیر رسیو شده از نشان
+    val isEmpty: Boolean = false,
+    val waypoints: List<RouteWaypoint> = emptyList(),
+    val route: List<Pair<Double, Double>> = emptyList()
 )
 
 @HiltViewModel
@@ -42,26 +44,33 @@ class VisitorRouteViewModel @Inject constructor(
         travelType: String
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(loading = true, error = null) }
+            _uiState.update {
+                it.copy(
+                    loading = true,
+                    isEmpty = false,
+                    error = null,
+                    waypoints = emptyList(),
+                    route = emptyList()
+                )
+            }
 
             // استخراج تاریخ میلادی YYYY-MM-DD از روی fromTimestamp
             val dateString = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(fromTimestamp))
 
-            // 1. دریافت نقاط از وب‌سرویس خودتان
+            // 1. دریافت نقاط از وب‌سرویس سرور
             val trackingResult = trackingRepository.fetchTrackingByDate(
                 visitorId = visitorId,
                 date = dateString
             )
 
             trackingResult.onSuccess { rawList ->
-                // پالایش نقاط معتبر و مرتب‌سازی بر اساس زمان
-                val validTrackings = filterAndSortTrackings(rawList, fromTimestamp, toTimestamp, dateString)
-
-                if (validTrackings.isEmpty()) {
+                // در صورتی که data: [] باشد یا سرور لیستی برنگرداند
+                if (rawList.isNullOrEmpty()) {
                     _uiState.update {
                         it.copy(
                             loading = false,
-                            error = "هیچ نقطه ترددی در این بازه زمانی ثبت نشده است.",
+                            isEmpty = true,
+                            error = null,
                             waypoints = emptyList(),
                             route = emptyList()
                         )
@@ -69,14 +78,41 @@ class VisitorRouteViewModel @Inject constructor(
                     return@onSuccess
                 }
 
-                val stopPoints = validTrackings.map { it.latitude!! to it.longitude!! }
+                // پالایش نقاط معتبر و مرتب‌سازی بر اساس زمان
+                val validTrackings = filterAndSortTrackings(rawList, fromTimestamp, toTimestamp, dateString)
+
+                if (validTrackings.isEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            isEmpty = true,
+                            error = null,
+                            waypoints = emptyList(),
+                            route = emptyList()
+                        )
+                    }
+                    return@onSuccess
+                }
+
+                // ساخت مدل نقاط همراه با ساعت
+                val waypointsWithTime = validTrackings.map {
+                    RouteWaypoint(
+                        lat = it.latitude!!,
+                        lng = it.longitude!!,
+                        time = it.trackingTime.take(5) // ساعت مثل "09:40"
+                    )
+                }
+
+                // استخراج مختصات برای مسیریابی نشان
+                val stopPoints = waypointsWithTime.map { it.lat to it.lng }
 
                 // اگر فقط ۱ نقطه ثبت شده بود
                 if (stopPoints.size < 2) {
                     _uiState.update {
                         it.copy(
                             loading = false,
-                            waypoints = stopPoints,
+                            isEmpty = false,
+                            waypoints = waypointsWithTime,
                             route = stopPoints, // فقط همان نقطه روی نقشه نشان داده شود
                             error = null
                         )
@@ -84,13 +120,18 @@ class VisitorRouteViewModel @Inject constructor(
                     return@onSuccess
                 }
 
-                // 2. درخواست مسیریابی از وب‌سرویس نشان
-                requestNeshanRouting(stopPoints, travelType)
+                // 2. درخواست مسیریابی جاده‌ای از وب‌سرویس نشان
+                requestNeshanRouting(
+                    points = stopPoints,
+                    travelType = travelType,
+                    waypointsWithTime = waypointsWithTime
+                )
 
             }.onFailure { ex ->
                 _uiState.update {
                     it.copy(
                         loading = false,
+                        isEmpty = false,
                         error = ex.localizedMessage ?: "خطا در دریافت اطلاعات تردد ویزیتور"
                     )
                 }
@@ -112,29 +153,27 @@ class VisitorRouteViewModel @Inject constructor(
 
             if (!hasCoordinates) return@filter false
 
-            // فیلتر کردن بر اساس ساعت (در صورتی که trackingTime به فرمت HH:mm یا HH:mm:ss باشد)
             val timePart = dto.trackingTime.take(5)
             try {
                 val pointDate = parser.parse("$dateStr $timePart")
                 val pointTime = pointDate?.time ?: 0L
                 pointTime in fromTime..toTime
             } catch (_: Exception) {
-                true // در صورت عدم تطابق فرمت زمان، نقطه حفظ می‌شود
+                true
             }
         }.sortedBy { it.trackingTime }
     }
 
     private suspend fun requestNeshanRouting(
         points: List<Pair<Double, Double>>,
-        travelType: String
+        travelType: String,
+        waypointsWithTime: List<RouteWaypoint>
     ) {
         val origin = "${points.first().first},${points.first().second}"
         val destination = "${points.last().first},${points.last().second}"
 
-        // نقاط میانی (سرویس نشان حداکثر چند نقطه میانی مشخص را می‌پذیرد)
         val middlePoints = if (points.size > 2) {
             val inner = points.subList(1, points.size - 1)
-            // در صورتی که تعداد نقاط زیاد باشد، نمونه‌برداری می‌کنیم (حداکثر 15 نقطه میانی)
             val step = maxOf(1, inner.size / 15)
             inner.filterIndexed { index, _ -> index % step == 0 }
         } else {
@@ -147,14 +186,13 @@ class VisitorRouteViewModel @Inject constructor(
 
         // دریافت کلید API از دیتابیس
         val appConfig = appConfigDao.getConfig()
-        val apiKey = appConfig?.neshanApiKey.orEmpty()
+        val apiKey = appConfig?.neshanApiKey ?: appConfig?.neshanMobileMapKey.orEmpty()
 
         if (apiKey.isBlank()) {
-            // اگر کلید API نشان نبود، خط مستقیم رسم می‌کنیم تا فورس ندهد
             _uiState.update {
                 it.copy(
                     loading = false,
-                    waypoints = points,
+                    waypoints = waypointsWithTime,
                     route = points,
                     error = "کلید API سرویس نشان در تنظیمات موجود نیست."
                 )
@@ -175,11 +213,10 @@ class VisitorRouteViewModel @Inject constructor(
             )
 
             if (!response.isSuccessful || response.body() == null) {
-                // اگر وب‌سرویس نشان پاسخ نداد، به جای کرش، نقاط خام متصل می‌شوند
                 _uiState.update {
                     it.copy(
                         loading = false,
-                        waypoints = points,
+                        waypoints = waypointsWithTime,
                         route = points,
                         error = "امکان ساخت مسیر بهینه جاده‌ای وجود نداشت؛ مسیر مستقیم رسم شد."
                     )
@@ -196,7 +233,7 @@ class VisitorRouteViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         loading = false,
-                        waypoints = points,
+                        waypoints = waypointsWithTime,
                         route = if (decoded.size >= 2) decoded else points,
                         error = null
                     )
@@ -205,7 +242,7 @@ class VisitorRouteViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         loading = false,
-                        waypoints = points,
+                        waypoints = waypointsWithTime,
                         route = points,
                         error = null
                     )
@@ -217,14 +254,13 @@ class VisitorRouteViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     loading = false,
-                    waypoints = points,
+                    waypoints = waypointsWithTime,
                     route = points,
                     error = "خطا در برقراری ارتباط با سرویس نشان"
                 )
             }
         }
     }
-
 
     private fun decodePolyline(encoded: String): List<Pair<Double, Double>> {
         val poly = ArrayList<Pair<Double, Double>>()

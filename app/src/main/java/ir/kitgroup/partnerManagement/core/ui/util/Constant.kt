@@ -554,14 +554,14 @@ enum class TicketStatus(
     override val titleRes: Int,
     override val colorType: StatusColor
 ) : AppStatus {
-
-    ISSUED(0, R.string.status_issued, StatusColor.INFO),
-    CONSUMED(1, R.string.status_consumed, StatusColor.SUCCESS),
+    ASSIGNED_NOT_ISSUED(-1, R.string.status_ticket_assigned_not_issued, StatusColor.WARNING),
+    ISSUED(0, R.string.status_issued, StatusColor.SUCCESS),
+    CONSUMED(1, R.string.status_consumed, StatusColor.INFO),
     CANCELLATION(2, R.string.status_cancellation, StatusColor.ERROR);
 
     companion object {
         fun fromId(id: Int?): TicketStatus =
-            entries.find { it.id == id } ?: ISSUED
+            entries.find { it.id == id } ?: ASSIGNED_NOT_ISSUED
     }
 }
 
@@ -818,4 +818,17 @@ enum class VisitorType(val id: Int, @StringRes val titleRes: Int) {
     companion object {
         fun fromId(id: Int?): VisitorType? = entries.find { it.id == id }
     }
+}
+
+enum class VisitDateFilter(val title: String) {
+    NOT_VISITED("بازدید نشده"),
+    TODAY("امروز"),
+    YESTERDAY("دیروز"),
+    TOMORROW("فردا"),
+    LAST_WEEK("هفته گذشته"),
+    LAST_TWO_WEEKS("دو هفته قبل"),
+    LAST_MONTH("ماه گذشته"),
+    NEXT_WEEK("هفته آینده"),
+    NEXT_TWO_WEEKS("دو هفته بعد"),
+    NEXT_MONTH("ماه آینده")
 }

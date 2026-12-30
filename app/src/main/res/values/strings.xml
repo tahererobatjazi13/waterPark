@@ -20,7 +20,7 @@
     <string name="label_setting_theme">تنظیمات تم</string>
     <string name="label_log_out_account">خروج از حساب کاربری</string>
     <string name="label_region">منطقه</string>
-    <string name="label_visitor">بازدیدکننده</string>
+    <string name="label_visitor">بازاریاب</string>
     <string name="label_rating">امتیاز</string>
     <string name="label_date">تاریخ</string>
     <string name="label_location">موقعیت مکانی</string>
@@ -191,6 +191,7 @@
     <string name="label_assignment_stands_to_organization">تخصیص استندها به سازمان</string>
     <string name="label_assignment_stands_to_organization_list">لیست استند های اختصاص داده شده</string>
     <string name="label_assignment_visitor_to_organization_list">لیست ویزیتورهای مرتبط با سازمان</string>
+    <string name="label_visitors_list">لیست ویزیتورها</string>
     <string name="label_ticket_issue_list">لیست بلیط‌های صادر شده</string>
     <string name="label_advertising">آیتم‌های تبلیغاتی</string>
     <string name="label_assigning_visitor_organization">انتساب بازاریاب به سازمان</string>
@@ -377,12 +378,18 @@
     <string name="label_file_specifications">مشخصات فایل</string>
     <string name="label_type">نوع</string>
     <string name="label_confirm_and_add">تایید و افزودن</string>
-
+    <string name="visitor_locations_on_map">موقعیت ویزیتورها روی نقشه</string>
     <string name="location_current">موقعیت فعلی</string>
     <string name="location_organization">موقعیت سازمان</string>
     <string name="action_confirm">تایید</string>
     <string name="action_confirm_location">تایید موقعیت</string>
     <string name="action_attendance_location">موقعیت تردد</string>
+
+
+    <string name="missing_locations_title">سازمان‌های بدون موقعیت</string>
+    <string name="missing_locations_message">سازمان‌های زیر فاقد مختصات جغرافیایی هستند و در مسیریابی هوشمند لحاظ نمی‌شوند:</string>
+    <string name="continue_routing">ادامه مسیریابی</string>
+
 
     //organization type
     <string name="organization_type_hotel">هتل</string>
@@ -462,13 +469,16 @@
     <string name="label_choose_discount_type">نوع تخفیف را وارد کنید</string>
     <string name="label_category_none">نامشخص</string>
     <string name="label_category_adult">بزرگسال</string>
-    <string name="label_category_child">کودک</string>
+    <string name="label_category_child">خردسال</string>
 
     <string name="label_iran">ایرانی</string>
     <string name="label_foreign">خارجی</string>
     <string name="label_organization_role">نقش شخص در سازمان</string>
     <string name="hint_choose_organization_role">نقش شخص را انتخاب کنید</string>
     <string name="label_update_wallet_balance">به‌روزرسانی مانده کیف پول</string>
+    <string name="title_ticket_issue_consume_dialog">صدور و مصرف آنی بلیت برای سریال %1$s</string>
+    <string name="hint_buyer_name">نام خریدار...</string>
+    <string name="label_count">تعداد</string>
 
     <!-- Common formatted values -->
     <string name="value_not_available">---</string>
@@ -514,6 +524,7 @@
     <string name="status_blocked">مسدود شده</string>
     <string name="status_completed">تکمیل شده</string>
     <string name="status_expired">منقضی شده</string>
+    <string name="status_ticket_assigned_not_issued">تخصیص‌یافته\n(هنوز صادر نشده)</string>
 
     <!-- Visit Types -->
     <string name="visit_type_phone">تلفنی</string>
@@ -635,7 +646,11 @@
     <string name="label_item_types_count">تعداد انواع استند</string>
     <string name="label_total_allocated_count">تعداد کل استندها</string>
     <string name="label_welcome_user">%1$s خوش آمدی</string>
-
+    <string name="label_tracking_date">تاریخ رهگیری</string>
+    <string name="label_from_hour">از ساعت</string>
+    <string name="label_to_hour">تا ساعت</string>
+    <string name="label_start_hour">ساعت شروع</string>
+    <string name="label_end_hour">ساعت پایان</string>
     <string name="label_items_count_summary">%1$d نوع ، %2$d عدد</string>
     <string name="label_item_code">کد استند</string>
     <string name="label_server_setting">تنظیمات سرور</string>
@@ -673,6 +688,9 @@
     <string name="desc_work_started">
     شروع فعالیت کاری شما ثبت شده است.
 </string>
+    <string name="label_navigation">مسیریابی</string>
+    <string name="label_navigation_type">نوع مسیریابی</string>
+    <string name="label_navigation_show">نمایش مسیر</string>
     <string name="label_attendance_open">ثبت تردد</string>
     <string name="label_attendance_next_in">نوبت بعدی: ثبت ورود</string>
     <string name="label_attendance_next_out">نوبت بعدی: ثبت خروج</string>
@@ -680,7 +698,34 @@
     <string name="label_latest_tracking_visitor_map">آخرین موقعیت ویزیتورها روی نقشه نشان</string>
     <string name="label_route_by_date_time">مسیریابی براساس تاریخ و زمان</string>
     <string name="label_routing">مسیر پیموده شده</string>
+    <string name="label_route_optimization">بهینه سازی مسیر</string>
     <string name="label_attendance_register_loading">در حال ثبت...</string>
+    <string name="label_sorting_Visit_routes">مرتب‌سازی هوشمند مسیر بازدیدها</string>
+
+
+    <string name="hint_serial_search_title">استعلام و پیگیری شماره سریال بلیت...</string>
+    <string name="label_serial_search_title">استعلام و بررسی وضعیت شماره سریال</string>
+    <string name="hint_serial_search_input_label">شماره سریال بلیت را وارد کنید...</string>
+    <string name="label_serial_search">جستجوی سریال</string>
+    <string name="label_serial_search_button_check">بررسی سریال</string>
+    <string name="label_serial_search_result_header">نتیجه استعلام سریال: %1$s</string>
+    <string name="label_ticket_status_item">وضعیت بلیت:</string>
+    <string name="label_status_usage">وضعیت مصرف:</string>
+    <string name="label_serial_offer_name">طرح و پیشنهاد:</string>
+    <string name="label_serial_serial_range">بازه شماره سریال طرح:</string>
+    <string name="serial_search_serial_range_format">%1$s تا %2$s</string>
+    <string name="label_search_sum_price">مبلغ نهایی ردیف:</string>
+    <string name="serial_search_empty_dash">—</string>
+    <string name="error_serial_empty">لطفاً شماره سریال را وارد کنید.</string>
+    <string name="action_issue_and_consume_ticket">صدور و مصرف بلیت</string>
+    <string name="label_register_issue_and_consume_ticket">ثبت ، صدور و مصرف </string>
+    <string name="action_cancel_serial">ابطال سریال</string>
+    <string name="ticket_status_not_issued_ready">هنوز صادر نشده (آماده برای صدور)</string>
+    <string name="ticket_status_usage_none">فاقد بلیت فیزیکی/صدور</string>
+    <string name="msg_ticket_issued_and_consumed_success">بلیت با موفقیت صادر و مصرف شد.</string>
+    <string name="msg_serial_cancelled_success">سریال با موفقیت ابطال شد.</string>
+
+
     //attachment type
     <string name="label_tracking_auto_title">ردیابی خودکار مسیر</string>
     <string name="desc_tracking_auto_active">ردیابی فعال است (۰۸:۰۰ تا ۱۷:۰۰)</string>
@@ -712,6 +757,13 @@
     <string name="nav_requests">درخواست‌ها</string>
     <string name="nav_profile">پروفایل</string>
 
+    // update
+    <string name="update_optional_title">به روزرسانی در دسترس است</string>
+    <string name="update_forced_title">به روزرسانی الزامی</string>
+    <string name="update_message">نسخه ی جدید %1$s از اپلیکیشن منتشر شده است. لطفاً آن را به روزرسانی کنید.</string>
+    <string name="update_forced_message">برای ادامه ی استفاده از اپلیکیشن، به روزرسانی الزامی است.</string>
+    <string name="update_button">به روزرسانی</string>
+    <string name="update_continue">ادامه</string>
 
     // role
     <string name="role_visitor">بازاریاب</string>
@@ -720,8 +772,10 @@
     <string name="role_finance">مالی</string>
     <string name="role_other">سایر</string>
     <string name="role_admin">مدیر سیستم</string>
-
-
+    // travel type
+    <string name="travel_type_car">ماشین</string>
+    <string name="travel_type_motorcycle">موتورسیکلت</string>
+    <string name="travel_type_pedestrian">پیاده</string>
 
     <!-- Hint -->
     <string name="hint_enter_your_username">نام کاربری خود را وارد کنید</string>
@@ -816,6 +870,7 @@
     <string name="error_end_date_before_start">تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.</string>
     <string name="error_organization_no_active_contract">این سازمان قرارداد همکاری فعالی ندارد. ابتدا قرارداد ثبت کنید.</string>
 
+
     <!-- Login -->
     <string name="login_username_required">نام کاربری را وارد کنید</string>
     <string name="login_password_required">رمز عبور را وارد کنید</string>
@@ -827,7 +882,6 @@
     <string name="server_address_required">آدرس سرور را وارد کنید</string>
     <string name="server_address_invalid">آدرس سرور نامعتبر است</string>
     <string name="server_address_save_failed">ذخیره آدرس سرور انجام نشد</string>
-
 
 
     <!-- Errors -->
@@ -864,7 +918,8 @@
     <string name="error_delete_request">حذف درخواست ناموفق بود</string>
     <string name="error_select_organization">لطفاً نام سازمان را انتخاب  کنید.</string>
     <string name="error_rejection_reason_required">وارد کردن دلیل رد درخواست الزامی است.</string>
-
+    <string name="error_no_route_for_selected_date">مسیری برای این تاریخ ثبت نشده است</string>
+    <string name="error_no_tracking_data_for_selected_period">در بازه زمانی و تاریخ انتخاب‌شده هیچ تردد یا نقطه‌ای برای این ویزیتور ثبت نشده است.</string>
 
 
     <string name="msg_contract_created">قرارداد با موفقیت ثبت شد.</string>
@@ -916,7 +971,6 @@
     <string name="label_retry">تلاش مجدد</string>
     <string name="error_person_create">خطا در ثبت  شخص</string>
     <string name="error_no_active_visitor">ویزیتور فعال برای این سازمان مشخص نشده است</string>
-
 
 
     <string name="msg_data_sent_successfully">ارسال اطلاعات با موفقیت انجام شد</string>

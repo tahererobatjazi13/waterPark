@@ -252,7 +252,8 @@ fun AddEditMeetingScreen(
                     onSuccessCallback = { /* شاید نیاز به نمایش اسنک‌بار موفقیت باشد */ },
                 )
             }
-        },    )
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -339,8 +340,9 @@ fun AddEditMeetingContent(
                             meetingTypeMap[title]?.let { onVisitTypeChanged(it) }
                         }
                     )
+
                     // انتخاب سازمان
-                    if (!isPreselected && !uiState.isEditMode) {
+                    if (!isPreselected || !uiState.isBatchMode) {
                         CustomSelectorField(
                             value = uiState.organizationName,
                             label = stringResource(R.string.label_organization_name),
@@ -400,7 +402,9 @@ fun AddEditMeetingContent(
                             label = stringResource(R.string.label_organization_person),
                             placeholder = stringResource(R.string.hint_choose_organization_person),
                             // اطمینان از اینکه لیست نام‌ها خالی نیست
-                            items = uiState.organizationPersons.map { it.fullName.orEmpty().ifBlank { "بدون نام" } },
+                            items = uiState.organizationPersons.map {
+                                it.fullName.orEmpty().ifBlank { "بدون نام" }
+                            },
                             isRequired = false,
                             onItemSelected = { name ->
                                 val person = uiState.organizationPersons.firstOrNull {
@@ -414,43 +418,46 @@ fun AddEditMeetingContent(
                         )
                     }
                     // تاریخ و ساعت واقعی
-                    CustomDateTimeFields(
-                        label = stringResource(R.string.label_visit_real_date_time),
-                        date = uiState.visitRealDate,
-                        time = uiState.visitRealTime,
-                        onDateClick = { showVisitRealDatePicker = true },
-                        onTimeClick = { showVisitRealTimePicker = true },
-                        isRequired = true
-                    )
-
-                    // وضعیت بازدید
-                    if (!uiState.isEditMode) {
-                        DropdownSelectorField(
-                            value = stringResource(uiState.status.titleRes),
-                            label = stringResource(R.string.label_visit_status),
-                            placeholder = "",
-                            items = statusMap.keys.toList(),
-                            isRequired = false,
-                            onItemSelected = { title ->
-                                statusMap[title]?.let { onStatusChanged(it) }
-                            }
+                    if (uiState.meetingId != null && !uiState.isBatchMode) {
+                        CustomDateTimeFields(
+                            label = stringResource(R.string.label_visit_real_date_time),
+                            date = uiState.visitRealDate,
+                            time = uiState.visitRealTime,
+                            onDateClick = { showVisitRealDatePicker = true },
+                            onTimeClick = { showVisitRealTimePicker = true },
+                            isRequired = true
                         )
                     }
 
-                    CustomEditTextField(
-                        value = uiState.countPresentCustomer,
-                        onValueChange = { value ->
-                            onCountPresentCustomerChanged(value.filter { it.isDigit() })
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number
-                        ),
-                        label = stringResource(R.string.label_count_present_customer),
-                        placeholder = stringResource(R.string.hint_count_present_customer),
-                        isRequired = false,
-                        leadingIcon = null
-                    )
+                    // وضعیت بازدید
+                    /*  if (!uiState.isEditMode) {
+                          DropdownSelectorField(
+                              value = stringResource(uiState.status.titleRes),
+                              label = stringResource(R.string.label_visit_status),
+                              placeholder = "",
+                              items = statusMap.keys.toList(),
+                              isRequired = false,
+                              onItemSelected = { title ->
+                                  statusMap[title]?.let { onStatusChanged(it) }
+                              }
+                          )
+                      }*/
 
+                    if (!uiState.isBatchMode) {
+                        CustomEditTextField(
+                            value = uiState.countPresentCustomer,
+                            onValueChange = { value ->
+                                onCountPresentCustomerChanged(value.filter { it.isDigit() })
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number
+                            ),
+                            label = stringResource(R.string.label_count_present_customer),
+                            placeholder = stringResource(R.string.hint_count_present_customer),
+                            isRequired = false,
+                            leadingIcon = null
+                        )
+                    }
                     // توضیحات
                     CustomDescriptionField(
                         label = stringResource(R.string.label_description),
@@ -458,16 +465,27 @@ fun AddEditMeetingContent(
                         onValueChange = onDescriptionChanged,
                         placeholder = stringResource(R.string.hint_description)
                     )
-                    // بخش تصاویر
-                    ImageAddEditSection(
-                        images = uiState.images,
-                        baseUrl = baseUrl,
-                        isEditMode = isEditMode,
-                        onAddImage = onAddImageClick,
-                        onRemoveImage = onRemoveImageClick
-                    )
+                    if (!uiState.isBatchMode) {
 
+                        // بخش تصاویر
+                        ImageAddEditSection(
+                            images = uiState.images,
+                            baseUrl = baseUrl,
+                            isEditMode = isEditMode,
+                            onAddImage = onAddImageClick,
+                            onRemoveImage = onRemoveImageClick
+                        )
+                    }
 
+                    if (uiState.isBatchMode) {
+                        // پیام راهنما در حالت گروهی
+                        Text(
+                            text = "ثبت بازدید گروهی برای ${uiState.organizationIds.size} سازمان انتخاب‌شده",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(32.dp))
                 }
 

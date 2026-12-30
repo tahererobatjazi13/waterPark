@@ -1,4 +1,4 @@
-package ir.kitgroup.partnerManagement.core.network.model
+package ir.kitgroup.partnerManagement.feature.tracking.model
 
 import com.google.gson.annotations.SerializedName
 

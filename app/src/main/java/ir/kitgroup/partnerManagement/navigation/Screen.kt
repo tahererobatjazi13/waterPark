@@ -8,10 +8,17 @@ sealed class Screen(val route: String) {
     data object Map : Screen("map")
 
     data object VisitorRoute : Screen("visitor_route")
-    data object VisitorRouteDate : Screen("visitor_route_date/{visitorId}/{name}") {
-        fun createRoute(id: String, name: String) =
-            "visitor_route_date/${android.net.Uri.encode(id)}/${android.net.Uri.encode(name)}"
+    data object VisitorRouteDate : Screen("visitor_route_date/{visitorId}/{name}?date={date}") {
+        fun createRoute(id: String, name: String, date: String? = null): String {
+            val base = "visitor_route_date/${android.net.Uri.encode(id)}/${android.net.Uri.encode(name)}"
+            return if (!date.isNullOrBlank()) {
+                "$base?date=${android.net.Uri.encode(date)}"
+            } else {
+                base
+            }
+        }
     }
+
 
     data object Settings : Screen("settings")
     data object ThemeMode : Screen("themeMode")
@@ -65,25 +72,13 @@ sealed class Screen(val route: String) {
         }
     }
 
-    data object AddMeeting :
-        Screen("add_meeting?meetingId={meetingId}&organizationId={organizationId}") {
-
-        fun createRoute(
-            meetingId: String? = null,
-            organizationId: String? = null
-        ): String {
+    data object AddMeeting : Screen("add_meeting?meetingId={meetingId}&organizationId={organizationId}&organizationIds={organizationIds}") {
+        fun createRoute(meetingId: String? = null, organizationId: String? = null, organizationIds: String? = null): String {
             val params = mutableListOf<String>()
-            if (!meetingId.isNullOrBlank()) {
-                params.add("meetingId=$meetingId")
-            }
-            if (!organizationId.isNullOrBlank()) {
-                params.add("organizationId=$organizationId")
-            }
-            return if (params.isEmpty()) {
-                "add_meeting"
-            } else {
-                "add_meeting?${params.joinToString("&")}"
-            }
+            if (meetingId != null) params.add("meetingId=$meetingId")
+            if (organizationId != null) params.add("organizationId=$organizationId")
+            if (organizationIds != null) params.add("organizationIds=$organizationIds")
+            return if (params.isEmpty()) "add_meeting" else "add_meeting?${params.joinToString("&")}"
         }
     }
 
@@ -345,4 +340,14 @@ sealed class Screen(val route: String) {
             return "organization_location/$lat/$lng"
         }
     }
+
+
+    // در Screen.kt
+    object OptimizedRouteMap : Screen("visitor_route_map_optimized/{sortedIds}") {
+        fun createRoute(sortedIds: String): String = "visitor_route_map_optimized/$sortedIds"
+    }
+
+    object SerialSearch : Screen("serial_search")
+
+
 }

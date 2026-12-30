@@ -36,7 +36,8 @@ import ir.kitgroup.partnerManagement.core.ui.components.SectionTitle
 import ir.kitgroup.partnerManagement.core.ui.theme.LocalPartnerManagementColors
 import ir.kitgroup.partnerManagement.core.ui.util.OrganizationStatus
 import ir.kitgroup.partnerManagement.core.ui.util.formatJalaliDate
-import ir.kitgroup.partnerManagement.core.network.model.RouteMapLibre
+import ir.kitgroup.partnerManagement.feature.neshan.RouteMapLibre
+import ir.kitgroup.partnerManagement.feature.tracking.model.RouteWaypoint
 
 @Composable
 fun OrganizationBasicInfoTabContent(
@@ -560,7 +561,6 @@ private fun AddressMapCard(
                 kotlin.math.abs(longitude) > 0.001
     }
 
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -583,7 +583,6 @@ private fun AddressMapCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // پیش‌نمایش نقشه تمام‌
             // پیش‌نمایش نقشه نشان با مارکر سازمان
             if (hasLocation) {
                 Box(
@@ -594,7 +593,13 @@ private fun AddressMapCard(
                 ) {
                     RouteMapLibre(
                         route = emptyList(),
-                        stops = listOf(latitude!! to longitude!!),
+                        stops = listOf(
+                            RouteWaypoint(
+                                lat = latitude!!,
+                                lng = longitude!!,
+                                time = ""
+                            )
+                        ),
                         modifier = Modifier.fillMaxSize(),
                         previewOnly = true
                     )
@@ -678,6 +683,7 @@ private fun AddressMapCard(
         }
     }
 }
+
 
 /**
  * ردیف استاندارد نمایش مشخصه و مقدار
